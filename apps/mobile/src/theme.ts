@@ -1,0 +1,37 @@
+export const colors = {
+  ink: "#07111F",
+  navy: "#0D1B2A",
+  ice: "#DCE7F3",
+  lime: "#C7FF4A",
+  coral: "#FF6B57",
+  aqua: "#35E0C8",
+  violet: "#7A5CFF",
+  slate: "#7E8CA0",
+  secondary: "#AABBD0",
+  line: "#253548",
+};
+export const tokens = {
+  space: [0, 4, 8, 12, 16, 24, 32, 48],
+  radius: { button: 14, sheet: 24, capsule: 32 },
+  touch: 48,
+  icon: 22,
+  elevation: 0,
+  font: {
+    display: "SpaceGrotesk_700Bold",
+    body: "Manrope_500Medium",
+    strong: "Manrope_700Bold",
+  },
+};
+export const motion = {
+  press: 120,
+  splash: 700,
+  screen: 280,
+  territory: 250,
+  camera: 400,
+  capture: 800,
+  shield: 600,
+  xp: 700,
+  rank: 350,
+  achievement: 1000,
+  spring: { damping: 22, stiffness: 260, mass: 0.8 },
+};

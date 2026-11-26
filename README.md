@@ -4,7 +4,7 @@
 
 FunRun is a GPS-powered multiplayer fitness strategy game that turns outdoor runs and walks into real-world territory competition. Built for the **Embarko Student Challenge 2026**.
 
-> Status: pre-development / MVP planning. The features below describe the intended product, not completed functionality.
+> Status: Task 001 foundation implemented; production gameplay is planned. See docs/PROGRESS.md for verification and limitations. The product description below describes the intended game.
 
 ## Why FunRun?
 
@@ -39,7 +39,7 @@ Distances and route coverage are configurable per territory. Running the require
 
 The design uses an original urban athletic identity, a spring-animated navigation dock and purposeful motion. Volt lime, coral, aqua and violet accents sit against midnight ink and deep navy. Map clarity is inspired by Strava, without copying its interface or assets. Capture effects, haptics and XP transitions reinforce gameplay outcomes; reduced motion and distraction-free running are required. Final logo assets will be created by the project owner.
 
-## Planned technology stack
+## Technology stack
 
 | Layer | Technology |
 | --- | --- |
@@ -53,7 +53,7 @@ The design uses an original urban athletic identity, a spring-animated navigatio
 | Realtime | Supabase Realtime or equivalent |
 | Background jobs | Durable worker; Redis/BullMQ if needed |
 
-## Planned repository structure
+## Repository structure
 
 ```text
 funrun/
@@ -74,8 +74,8 @@ funrun/
 ## Development roadmap
 
 - [x] Initial product and technical specifications
-- [ ] P00 — Project intelligence and implementation planning
-- [ ] P01 — Foundation and design system
+- [x] P00 — Project intelligence and implementation planning
+- [x] P01 — Foundation and design system
 - [ ] P02 — Interactive frontend
 - [ ] P03 — Real map and playable polygons
 - [ ] P04 — Authentication and database
@@ -89,11 +89,72 @@ Competition deadline: **30 November 2026**. The first milestone is a reliable au
 
 ## Documentation
 
-The six version 2.0 specifications in `docs/` define product requirements, technical architecture, application flows, UI/UX, backend logic and implementation sequencing. Codex will maintain implementation decisions and actual test results separately.
+The six original version 2.0 DOCX specifications are preserved in the root; readable equivalents with tables are in `docs/specifications/`. Decisions, architecture, screen inventory and actual test results are maintained separately in `docs/`.
 
-## Getting started
+## Implemented in Task 001
 
-The application has not yet been scaffolded. Exact dependency installation, environment setup, launch and testing commands will be added after the foundation is implemented and verified. Native map and background GPS features may require Expo development builds rather than Expo Go.
+- Expo Router shell with Explore, Arena, Go, Crew and You; expanding animated dock, distinct Go action, text-only splash, reusable accessible components and bundled fonts.
+- Explicit opt-in development demo: illustrative territory selection and draggable sheet, run/walk setup, example battles and rankings. No real GPS, ownership, authentication or XP.
+- Express API with health, versioned router boundary, validated environment, security middleware, structured redacted logs and tests.
+- npm workspaces, shared contracts, worker interface, migration boundary, CI and persistent documentation.
+
+## Getting started on Windows PowerShell
+
+Use Node.js 24 LTS and npm. Run from the existing repository root:
+
+```powershell
+Set-Location D:\FunRun
+npm ci
+Copy-Item apps/mobile/.env.example apps/mobile/.env
+Copy-Item services/api/.env.example services/api/.env
+npm run mobile
+```
+
+Copy examples only for initial setup; preserve your existing local settings. Demo eligibility requires EXPO_PUBLIC_DEMO_ENABLED=true and a development build. It starts OFF; choose **Explore the development demo** or toggle **Development demo** in You. Production exports cannot enter demo mode. Demo preferences are in-memory.
+
+In a second PowerShell terminal:
+
+```powershell
+Set-Location D:\FunRun
+npm run api
+# In another terminal while the API is running:
+Invoke-RestMethod http://localhost:3000/health
+```
+
+API environment is loaded from services/api/.env. No external credentials are needed for /health or the shell. A device calling a future API needs your computer's LAN address, not localhost; don't put private server secrets in EXPO_PUBLIC variables.
+
+### Android
+
+Start an Android Studio emulator, then run npm run android -w @funrun/mobile, or scan the development QR using an Expo Go client compatible with SDK 55. If the installed store client no longer supports SDK 55, use a matching development build. A native build requires Android Studio/JDK/SDK and npx expo run:android from apps/mobile. Those tools/builds have not been verified here.
+
+### iPhone and iOS
+
+A physical iPhone can open the SDK-55-compatible Expo Go project on the same network. Current App Store Expo Go may target newer SDKs: in that case use a signed development build from macOS/Xcode or EAS, requiring your Apple account and provisioning. Windows cannot run the iOS simulator or compile iOS locally. On macOS, npm run ios -w @funrun/mobile opens a configured simulator. Physical-device behavior remains unverified.
+
+### Verification and builds
+
+```powershell
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npm run bundle:mobile
+Set-Location apps/mobile
+npx expo install --check
+npx expo-doctor
+```
+
+npm run build compiles the API; npm run start -w @funrun/api runs it (supply environment via the host for this production command). npm run bundle:mobile exports Android/iOS JavaScript assets and web to apps/mobile/dist; it does **not** create an APK, IPA or prove native device performance. For a browser preview run npm run web -w @funrun/mobile.
+
+### Native Mapbox and later credentials
+
+Mapbox is an unavailable provider contract in Task 001. P03 requires @rnmapbox/maps, its Expo native plugin, a development build, a public scoped Mapbox access token, any SDK download credential required by the provider, and licensed safety-reviewed polygons. Mapbox native rendering is not supported in Expo Go. Never pass fixture drawing coordinates as real territory geometry.
+
+P04 needs Supabase project URL and public publishable key in mobile, server-only service credentials/JWT verification configuration and a PostGIS database connection. Later release builds need Android signing and Apple signing/provisioning; EAS account/project only if using EAS. No service has been purchased or deployed.
+
+## Current limitations
+
+No real authentication, location collection, background GPS, local activity buffer, database schema, worker execution, production map, validation, claims, battles, notifications or earned XP. Planned screens are labeled scaffolds. API /v1 endpoints return 404 until implemented. Native accessibility, safe areas, motion performance and field GPS behavior require device QA. See docs/TESTING.md for exact evidence and dependency advisories.
 
 ## Privacy, safety and fair play
 
@@ -111,3 +172,11 @@ FunRun is a working brand; commercial trademark clearance and geographical data 
 ---
 
 **Every run is a new way to explore.**
+
+For repeatable browser interaction checks (Chrome installed), start the development server with demo eligibility, then in a second terminal run:
+
+```powershell
+npm run test:visual
+```
+
+Screenshots are written to ignored `artifacts/`. This is browser-based phone viewport testing, not native Android/iOS verification. Stop Metro before running `npm ci` on Windows because loaded native libraries can be locked.

@@ -1,0 +1,36 @@
+# Progress
+
+Updated 27 November 2026. Task 001 P00/P01 foundation is implemented and locally checked; release readiness is not claimed.
+
+## Implemented
+
+- Read remote README and all six v2 DOCX specifications; preserve originals; extract readable Markdown including tables and record conflicts.
+- npm workspace foundation, strict TypeScript, shared branding/contracts/configurable defaults, API and worker boundaries.
+- Expo shell with five destinations, expanding animated dock, central Go, text splash, design tokens, vector icons, shared UI states and all 26 route definitions.
+- Opt-in development-only demo, fictional irregular territories, filters/selection/detail sheet, run/walk setup, example Arena/ranking states and local preferences.
+- Health endpoint and API middleware, request validation utility, error/logging policy; no false gameplay endpoints.
+- Test infrastructure, CI configuration, README and permanent design/architecture/roadmap documentation.
+
+## Tested
+
+- Clean npm ci; typecheck across all four workspaces; lint; 12 tests; API compilation; Android/iOS/web bundle exports.
+- Expo dependency check and Doctor 20/20; live health HTTP 200.
+- Browser interactions, release-mode demo guard, representative screenshots and 320px dock target bounds. Full evidence/limits in TESTING.md.
+
+## In progress
+
+None within the authored Task 001 code scope. Native acceptance and release gates below remain outstanding.
+
+## Blocked
+
+- Release: 15 npm advisories remain in the SDK-55 tree; coordinated upgrade/security regression required.
+- Native map: SDK integration/build, Mapbox configuration and licensed/safety-reviewed pilot polygons.
+- Production auth/database: Supabase setup and privacy/age/retention decisions.
+- Native acceptance: actual Android/iPhone testing, safe areas, accessibility and frame measurements; no devices verified.
+- Gameplay: coverage formula, GPS tolerance, shield/cooldown and deadline-grace decisions must precede implementation.
+
+## Planned
+
+P02–P09: full interaction flows/localization; real Mapbox; Supabase/RLS/PostGIS; GPS buffering/background activity; durable worker/server validation/transactional neutral claims; then battles, rankings, progression; security/native polish; release and competition submission. Clans/seasons/advanced social features deferred.
+
+No real authentication, GPS, production territories, earned XP, ownership validation, queue execution, DB migration deployment, remote CI, APK/IPA or public deployment is complete.

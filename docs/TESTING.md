@@ -1,0 +1,39 @@
+# Verification record
+
+Executed on Windows with Node 24.14.0, npm 11.11.1, 27 November 2026 (Asia/Calcutta).
+
+| Check | Actual result |
+| --- | --- |
+| Six DOCX extraction | PASS: every body paragraph and table-cell paragraph preserved; table counts/hash inventory recorded |
+| npm ci | PASS: 1062 packages installed from lockfile; stop Metro before reinstall on Windows |
+| npm run typecheck | PASS: mobile, API, worker and shared |
+| npm run lint | PASS |
+| npm test | PASS: 6 mobile component/navigation tests + 6 API integration tests |
+| npm run build | PASS: API TypeScript compilation |
+| npm run bundle:mobile | PASS: Android/iOS Hermes bundles and web export |
+| npx expo install --check (apps/mobile) | PASS: dependencies up to date |
+| npx expo-doctor (apps/mobile) | PASS: 20/20 checks |
+| npm run api + live GET /health | PASS: HTTP 200, expected JSON contract |
+| Browser interaction script | PASS: five destinations, filters, selected territory sheet/Go handoff, run/walk, disabled recording, Arena states/details, ranking scope, preferences and linked pages |
+| 320px browser layout | PASS: dock target dimensions >=44px and no dock horizontal overflow; screenshots reviewed |
+| 390px browser screenshots | PASS: representative actual screenshots opened and reviewed |
+| Production export browser smoke | PASS: renders without runtime errors; demo controls absent; reduced-motion startup |
+| npm audit | NOT CLEAN: 15 advisories, 9 moderate + 6 high, in Expo 55 transitive dependency tree |
+| GitHub Actions | Configured; not executed remotely |
+| Native/physical device tests | NOT RUN |
+
+Mobile tests cover enabled/disabled/loading buttons, retry messaging, opt-in demo guard, all five dock routes, canceled navigation events and planned result-route contract. Jest mocks Worklets; it does not measure native animations.
+
+API tests cover health schema and headers, unimplemented gameplay endpoints, CORS origins, malformed/oversized JSON, environment rejection and schema stripping. No production auth/DB/GPS/race tests exist because those features are not implemented.
+
+Browser screenshots are local ignored artifacts: explore-unavailable.png, explore-demo.png, territory-sheet.png, go.png, crew.png, you.png and small-explore/arena/go/crew/you.png. Representative screenshots reviewed: Explore, detail sheet, Go, Arena, Crew and You at phone sizes. Browser screenshots do not prove iOS safe-area behavior or native typography/gestures. Reduced-motion browser preference was exercised, not native system settings. No claimed 60 FPS.
+
+## Reproduce
+
+Run npm ci, npm run typecheck, npm run lint, npm test, npm run build and npm run bundle:mobile from the repository root. Use Node 24. Run Expo checks from apps/mobile. CI contains equivalent build/check commands on Linux; no remote CI result is claimed.
+
+For browser checks install Chrome, set EXPO_PUBLIC_DEMO_ENABLED=true in apps/mobile/.env and run npm run web -w @funrun/mobile. In another terminal run npm run test:visual. The script uses localhost:8081 and generates artifacts/. It needs the server running and no conflicting listener on that port.
+
+## Remaining release gates
+
+Resolve npm advisories through a coordinated compatible Expo/Router upgrade and native regression, not audit --force. Test physical Android and iPhone: small screens, iOS safe areas, dynamic text, screen reader labels, hardware back, sheet drag/scroll/dismiss, repeated/interrupted navigation, reduced motion, haptics disabled, offline/permission flows. GPS and native map behavior cannot be verified before those integrations exist. No APK/IPA or store submission was produced.

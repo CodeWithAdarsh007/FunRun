@@ -1,0 +1,7 @@
+# Task register
+
+Task 001: P00/P01 foundation. See PROGRESS.md for verified completion evidence and outstanding QA. Review on task/001-foundation; no main merge.
+
+Task 002 recommended: native Mapbox adapter and one curated pilot region, Supabase Auth/RLS and profile setup, device development builds. Resolve coverage formula, polygon source and retention policy before GPS/claim implementation. Do not combine advanced social work with this milestone.
+
+Subsequent: reliable GPS buffering/background lifecycle; server validation and transactional neutral claim; then battles/ranks only when core evidence passes.
