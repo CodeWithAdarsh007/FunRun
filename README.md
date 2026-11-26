@@ -1,220 +1,113 @@
+# FunRun
 
-# 🌍 Territory Conquest
+**Run your city. Make it yours.**
 
-### Run. Conquer. Defend. Dominate.
+FunRun is a GPS-powered multiplayer fitness strategy game that turns outdoor runs and walks into real-world territory competition. Built for the **Embarko Student Challenge 2026**.
 
-A real-world GPS-powered multiplayer fitness strategy game that transforms physical activity into competitive territory conquest.
+> Status: pre-development / MVP planning. The features below describe the intended product, not completed functionality.
 
-Built for the **Embarko Student Challenge 2026**.
+## Why FunRun?
 
-![Status](https://img.shields.io/badge/Status-In_Development-orange)
-![Platform](https://img.shields.io/badge/Platform-Android_%7C_iOS-blue)
-![TypeScript](https://img.shields.io/badge/Language-TypeScript-3178C6)
-![Expo](https://img.shields.io/badge/Framework-Expo-000020)
-![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-4169E1)
+Running can become repetitive when the only reward is another distance or pace statistic. FunRun adds exploration, strategy and friendly competition: discover playable geographical zones, complete verified physical challenges and earn territory ownership.
 
-## 🎯 Overview
+## How it works
 
-Territory Conquest is a location-based multiplayer fitness game where players use real-world running and walking activities to claim, attack and defend geographical territories.
+1. Explore nearby playable territories on an interactive real-world map.
+2. Choose a neutral territory or challenge a rival-owned zone.
+3. Record an outdoor run or walk using GPS.
+4. Submit the activity for server-side distance, integrity and geographical coverage validation.
+5. Claim, attack or defend a territory when the activity is accepted.
+6. Earn progression and compete in regional rankings.
 
-Unlike conventional fitness applications that focus primarily on distance, calories and pace, Territory Conquest introduces strategy, geographical ownership, progression and competitive gameplay to make physical activity more engaging.
-
-The platform is designed for India-wide scalability, beginning with selected pilot cities.
-
-## 🚩 Problem Statement
-
-Traditional fitness applications often struggle to maintain long-term engagement.
-
-- Running can become repetitive.
-- Fitness goals may lack meaningful rewards.
-- Conventional leaderboards primarily reward distance or speed.
-- Users may lose motivation without engaging challenges.
-
-Territory Conquest aims to address these challenges by turning real-world movement into an interactive strategy game.
-
-## 💡 Our Solution
-
-Transform real geographical areas into playable territories that users can conquer through verified physical activity.
-
-Players can explore their city, claim neutral territories, challenge rival players, defend their existing territories and compete through regional leaderboards.
-
-Every competitive activity is subject to server-side validation.
-
-## 🎮 Core Gameplay
-
-1. Explore nearby territories on an interactive map.
-2. Select a playable geographical territory.
-3. Complete a GPS-tracked running or walking activity.
-4. Submit the activity for server-side validation.
-5. Claim or challenge the selected territory.
-6. Earn progression and improve leaderboard rankings.
-7. Defend existing territories against rival players.
-
-## ⚔️ Gameplay Rules
-
-| Action | Default Requirement |
-|--------|---------------------|
-| Claim neutral territory | 5 km eligible activity |
-| Attack rival territory | 10 km eligible activity |
-| Defend owned territory | 5 km eligible activity |
+| Action | Proposed default |
+| --- | --- |
+| Claim | 5 km eligible activity |
+| Attack | 10 km eligible activity |
+| Defend | 5 km eligible activity |
 | Defense window | 24 hours |
-| New-owner protection | 12–24 hours |
+| New-owner protection | Configurable, initially 12–24 hours |
 
-All gameplay thresholds are configurable and subject to pilot testing.
+Distances and route coverage are configurable per territory. Running the required distance alone does not guarantee ownership. Territories use irregular real-world polygons, not hexagonal tiles. Decay is disabled for the MVP.
 
-Territory eligibility depends on both verified distance and configured geographical route coverage.
+## Experience
 
-## ✨ Planned Features
+- **Explore:** route-first map with readable streets, ownership overlays and gesture-driven territory details.
+- **Go:** central run action, GPS readiness, countdown, live tracking, pause/resume and summary.
+- **Arena:** attacks, defenses, deadlines and battle history.
+- **Crew:** regional rankings; clans and social features are future scope.
+- **You:** profile, activity history, progression and privacy controls.
 
-### Territory System
+The design uses an original urban athletic identity, a spring-animated navigation dock and purposeful motion. Volt lime, coral, aqua and violet accents sit against midnight ink and deep navy. Map clarity is inspired by Strava, without copying its interface or assets. Capture effects, haptics and XP transitions reinforce gameplay outcomes; reduced motion and distraction-free running are required. Final logo assets will be created by the project owner.
 
-- Interactive real-world map
-- Irregular geographical territory polygons
-- Territory ownership visualization
-- Neutral territory claiming
-- Territory attack and defense
-- Protection shields and cooldowns
-- Territory history
-
-### GPS Activity Tracking
-
-- Real-time GPS recording
-- Distance, duration and pace tracking
-- Start, pause, resume and finish
-- Route visualization
-- Offline activity buffering
-- Server-side activity validation
-
-### Competitive Gameplay
-
-- Local and city leaderboards
-- State and national ranking framework
-- Player profiles and progression
-- XP and achievements
-- Battle notifications
-
-### Fair Play and Safety
-
-- GPS spoofing risk detection
-- Abnormal movement detection
-- Duplicate activity prevention
-- Server-authoritative gameplay
-- Location privacy controls
-- Unsafe territory reporting
-- No public live player tracking
-
-## 🏗️ Technical Architecture
-
-Mobile Application
-        |
-        v
-REST API and Authentication
-        |
-        v
-Activity Validation and Game Engine
-        |
-        v
-PostgreSQL + PostGIS
-        |
-        v
-Territory Updates, Battles and Rankings
-
-## 🛠️ Technology Stack
+## Planned technology stack
 
 | Layer | Technology |
-|-------|------------|
-| Mobile | React Native + Expo |
-| Language | TypeScript |
-| Navigation | Expo Router |
-| Maps | Mapbox Maps SDK |
+| --- | --- |
+| Mobile | React Native, Expo, Expo Router, TypeScript |
+| Maps | Mapbox (subject to licensing and coverage review) |
 | GPS | Expo Location |
-| Backend | Node.js + Express |
-| Database | PostgreSQL + PostGIS |
+| Motion | Reanimated, Gesture Handler, Expo Haptics, SVG |
+| API | Node.js, Express, TypeScript |
+| Database | PostgreSQL + PostGIS via Supabase |
 | Authentication | Supabase Auth |
-| Realtime | Supabase Realtime |
-| Background Jobs | BullMQ + Redis |
-| Version Control | Git + GitHub |
+| Realtime | Supabase Realtime or equivalent |
+| Background jobs | Durable worker; Redis/BullMQ if needed |
 
-## 📱 Application Screens
+## Planned repository structure
 
-- Onboarding and Authentication
-- World Map
-- Territory Details
-- Run Setup
-- Active Run
-- Activity Summary
-- Battles
-- Leaderboard
-- Player Profile
-- Settings and Privacy
+```text
+funrun/
+├── apps/mobile/
+├── services/api/
+├── services/worker/
+├── packages/shared/
+├── database/migrations/
+├── infrastructure/
+├── docs/
+├── AGENTS.md
+├── DESIGN.md
+├── MOTION.md
+├── .env.example
+└── README.md
+```
 
-## 📁 Planned Repository Structure
+## Development roadmap
 
-    territory-conquest/
-    ├── apps/
-    │   └── mobile/
-    ├── services/
-    │   ├── api/
-    │   └── worker/
-    ├── packages/
-    │   └── shared/
-    ├── database/
-    │   └── migrations/
-    ├── infrastructure/
-    ├── docs/
-    ├── AGENTS.md
-    ├── .env.example
-    └── README.md
+- [x] Initial product and technical specifications
+- [ ] P00 — Project intelligence and implementation planning
+- [ ] P01 — Foundation and design system
+- [ ] P02 — Interactive frontend
+- [ ] P03 — Real map and playable polygons
+- [ ] P04 — Authentication and database
+- [ ] P05 — GPS recording
+- [ ] P06 — Server validation and territory engine
+- [ ] P07 — Battles, rankings and progression (as core-loop quality permits)
+- [ ] P08 — Security, device testing and motion polish
+- [ ] P09 — Build and submission
 
-## 🚀 Development Roadmap
+Competition deadline: **30 November 2026**. The first milestone is a reliable authenticated map → GPS activity → server validation → territory claim loop. Broader India coverage, clans, seasons and advanced achievements follow later.
 
-- [x] Product planning and requirements
-- [x] Technical architecture
-- [x] Application flow documentation
-- [x] UI/UX design specifications
-- [ ] Project foundation
-- [ ] Authentication and profiles
-- [ ] Interactive map
-- [ ] GPS activity tracking
-- [ ] Territory claim engine
-- [ ] Attack and defense system
-- [ ] Leaderboards and progression
-- [ ] Device testing
-- [ ] MVP release
+## Documentation
 
-## ⚙️ Getting Started
+The six version 2.0 specifications in `docs/` define product requirements, technical architecture, application flows, UI/UX, backend logic and implementation sequencing. Codex will maintain implementation decisions and actual test results separately.
 
-This project is currently under active development.
+## Getting started
 
-Installation instructions, environment variables and launch commands will be documented as the project foundation is implemented.
+The application has not yet been scaffolded. Exact dependency installation, environment setup, launch and testing commands will be added after the foundation is implemented and verified. Native map and background GPS features may require Expo development builds rather than Expo Go.
 
-## 🔒 Privacy and Security
+## Privacy, safety and fair play
 
-Location data is sensitive and will be handled with appropriate privacy and security controls.
+- The backend is authoritative for gameplay and ownership.
+- GPS anomalies and duplicate activities are checked; uncertain activities may require review.
+- No public live opponent locations or private route history by default.
+- Playable polygons require safety and licensing review; never encourage trespassing or unsafe running.
+- Demo fixtures and simulated GPS are clearly labeled and isolated from real ownership.
+- Never commit API secrets, private GPS traces or database credentials.
 
-- Exact player locations are not publicly displayed.
-- Gameplay decisions are validated by the backend.
-- Sensitive credentials are never committed to the repository.
-- Users retain control over their location-sharing preferences.
-- Territories must be reviewed for safe and legitimate gameplay.
+## Project status and licensing
 
-## 🔮 Future Scope
-
-- Clans and running communities
-- Seasonal competitions
-- City-versus-city events
-- Exploration missions
-- Advanced achievements
-- Additional Indian language support
-- India-wide territory expansion
-
-## 🏆 Embarko Student Challenge 2026
-
-Territory Conquest explores the intersection of fitness, gamification, geospatial technology and multiplayer strategy.
-
-Our mission is to make physical activity more engaging by transforming everyday movement into meaningful real-world gameplay.
+FunRun is a working brand; commercial trademark clearance and geographical data licensing are pending. Public source visibility does not itself grant a reuse license. No license is selected yet.
 
 ---
 
-**Every step is progress. Every run is a conquest.**
-
+**Every run is a new way to explore.**
