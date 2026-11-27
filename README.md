@@ -1,5 +1,12 @@
 # FunRun
 
+## Task 002 practice experience
+
+The P02 frontend adds an opt-in, accelerated practice game. Complete the field guide and choose **Enter practice**, or open practice from Explore. Search for Canal loop to claim, East yard to attack, or visit Arena to defend The grove. Each active second represents 500 m and 2:30 of simulated moving time. Finish after 10 ticks for a claim or defense and 20 ticks for an attack. Choose a submission scenario in the summary. XP, territories, battle state, activity history and rankings share the same in-memory session.
+
+Local storage remembers field-guide completion, haptics and reduced motion. Settings can replay the guide or reset practice. Real identity, native maps, location collection and multiplayer remain future phases. The Task 001 sections below describe the earlier foundation. See [the P02 report](docs/TASK_002_REPORT.md) for current behavior and verification.
+
+
 **Run your city. Make it yours.**
 
 FunRun is a GPS-powered multiplayer fitness strategy game that turns outdoor runs and walks into real-world territory competition. Built for the **Embarko Student Challenge 2026**.

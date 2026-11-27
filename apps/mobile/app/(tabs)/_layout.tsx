@@ -16,13 +16,13 @@ export default function TabLayout() {
       {demo && (
         <Label
           style={{
-            backgroundColor: colors.lime,
-            color: colors.ink,
+            backgroundColor: colors.navy,
+            color: colors.secondary,
             textAlign: "center",
             fontSize: 11,
           }}
         >
-          Development demo · illustrative data · no GPS recording
+          Practice mode · simulated
         </Label>
       )}
       <Tabs

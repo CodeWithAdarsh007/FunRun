@@ -18,7 +18,7 @@
     "test": "npm run test --workspaces --if-present",
     "build": "npm run build -w @funrun/api",
     "bundle:mobile": "npm run export -w @funrun/mobile",
-    "test:visual": "node scripts/visual-check.cjs"
+    "test:visual": "node scripts/task002-visual.cjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",

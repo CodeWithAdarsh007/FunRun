@@ -5,7 +5,9 @@ import { Button, Label, Page, State, styles } from "../../src/ui";
 import { useSession } from "../../src/session";
 import { colors as c } from "../../src/theme";
 
+import { useGame } from "../../src/demo/context";
 export default function Arena() {
+  const [s] = useGame();
   const { demo } = useSession();
   const [tab, setTab] = useState<"incoming" | "outgoing">("incoming");
   return (
@@ -43,19 +45,25 @@ export default function Arena() {
               }}
             >
               <Label style={{ color: c.coral }}>
-                Example defense challenge
+                {s.defense === "incoming"
+                  ? "Incoming attack"
+                  : s.defense === "expired"
+                    ? "Lost on expiry"
+                    : "Defense completed"}
               </Label>
               <Label style={styles.subheading}>The grove</Label>
               <Label>5 km + eligible route coverage</Label>
               <Label style={styles.muted}>
-                A real attack starts a 24-hour server-timed defense window. This
-                fixture has no live deadline.
+                Practice battle · 24-hour defense window. Inspect the battle to
+                defend or simulate expiry.
               </Label>
               <Button
                 label="Inspect example battle"
-                onPress={() => router.push("/flow/battle-details")}
+                onPress={() => router.push("/arena-detail")}
               />
             </View>
+          ) : s.attack ? (
+            <Label>Active attack · East yard · awaiting defense</Label>
           ) : (
             <State
               kind="empty"

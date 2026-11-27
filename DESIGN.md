@@ -15,3 +15,7 @@ Forbidden: purple-blue gradients; excessive glassmorphism; neon borders; repetit
 Shared components include press/loading/disabled states, empty/error/offline/permission-denied/pending-review/unavailable messaging. Interaction state must be explicit. Full English/Hindi localization, native screen-reader checks and 5–8 runner usability tests remain future work.
 
 Complete source requirements: docs/specifications/TASK_001.md sections 5–9 and the UI/UX specification.
+
+## P02 visual direction
+
+Millwater uses a light paper map, layered white streets, parks, water and block footprints. Dashes and ownership text distinguish unclaimed land; violet marks rivals, coral conflict and muted dotted outlines closed access. Search and filter tools share the top line. The sheet snaps to 29% or 75% and scrolls for longer content. The dock carries an italic GO wordmark. Retain the bundled Space Grotesk and Manrope pairing to avoid an additional display family. Practice identity remains visible throughout the simulated flow.

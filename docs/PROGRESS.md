@@ -34,3 +34,11 @@ None within the authored Task 001 code scope. Native acceptance and release gate
 P02–P09: full interaction flows/localization; real Mapbox; Supabase/RLS/PostGIS; GPS buffering/background activity; durable worker/server validation/transactional neutral claims; then battles, rankings, progression; security/native polish; release and competition submission. Clans/seasons/advanced social features deferred.
 
 No real authentication, GPS, production territories, earned XP, ownership validation, queue execution, DB migration deployment, remote CI, APK/IPA or public deployment is complete.
+
+## Task 002 update
+
+- Implemented: field guide, light demo cartography, compact sheet, practice recording, scenario validation, capture/defense feedback, shared progression, Arena and saved preferences.
+- Tested: 23 automated tests, bundle exports, Expo checks and browser practice journeys. Browser screenshots cover 360 × 800, 390 × 844 and 430 × 932.
+- In progress: native acceptance and accessibility review.
+- Blocked: release dependency remediation and physical device evidence.
+- Planned: native geographic map and reviewed pilot boundaries for Task 003; authenticated GPS validation follows.

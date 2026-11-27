@@ -1,3 +1,4 @@
+import Svg, { Path } from "react-native-svg";
 import React, { useEffect, useState } from "react";
 import { StyleSheet } from "react-native";
 import Animated, {
@@ -40,6 +41,16 @@ export function Splash() {
         },
       ]}
     >
+      <Animated.View style={textStyle}>
+        <Svg width={90} height={34} viewBox="0 0 90 34">
+          <Path
+            d="M2 26l22-14 16 7 30-15 17 4"
+            stroke={colors.lime}
+            strokeWidth={3}
+            fill="none"
+          />
+        </Svg>
+      </Animated.View>
       <Animated.Text
         style={[
           { fontFamily: tokens.font.display, fontSize: 48, color: colors.lime },

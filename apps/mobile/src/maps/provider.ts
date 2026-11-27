@@ -19,7 +19,7 @@ export const nativeMapProvider: MapProvider = {
   kind: "mapbox",
   available: false,
   unavailableReason:
-    "Native Mapbox integration is planned for Task 002. It needs a development build, Mapbox configuration and reviewed playable polygons.",
+    "Playable districts will appear here once their boundaries and public access have been reviewed.",
   async loadTerritories() {
     throw new Error("MAP_PROVIDER_NOT_CONFIGURED");
   },

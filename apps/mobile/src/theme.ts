@@ -10,6 +10,14 @@ export const colors = {
   secondary: "#AABBD0",
   line: "#253548",
 };
+export const cartography = {
+  canvas: "#EAEDE5",
+  roads: "#FFFFFF",
+  blocks: "#d6d9cd",
+  water: "#b5d7df",
+  park: "#bad4af",
+  ink: "#182e30",
+};
 export const tokens = {
   space: [0, 4, 8, 12, 16, 24, 32, 48],
   radius: { button: 14, sheet: 24, capsule: 32 },

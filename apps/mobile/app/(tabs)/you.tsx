@@ -5,13 +5,59 @@ import { Button, Label, Page, styles } from "../../src/ui";
 import { demoAllowed, useSession } from "../../src/session";
 import { colors as c } from "../../src/theme";
 
+import { useGame } from "../../src/demo/context";
+import { demoTerritories } from "../../src/demo/fixtures";
 export default function You() {
+  const [s] = useGame();
   const { demo, setDemo, haptics, setHaptics } = useSession();
   return (
     <Page eyebrow="YOU" title={demo ? "Practice runner" : "Your profile"}>
+      {demo && (
+        <View
+          style={{
+            borderLeftWidth: 4,
+            borderColor: c.violet,
+            paddingLeft: 16,
+            gap: 8,
+          }}
+        >
+          <View
+            accessible
+            accessibilityLabel="Practice runner initials"
+            style={{
+              alignSelf: "flex-start",
+              backgroundColor: c.ice,
+              padding: 10,
+              borderRadius: 32,
+            }}
+          >
+            <Label style={{ color: c.ink, fontFamily: "SpaceGrotesk_700Bold" }}>
+              PR
+            </Label>
+          </View>
+          <Label>Level {Math.floor(s.xp / 500) + 1}</Label>
+          <Label style={styles.metric}>{s.xp} XP</Label>
+          <Label>{s.xp % 500} / 500 XP to next level</Label>
+          {s.history.length > 0 && <Label>Achievement · First finish</Label>}
+          <Label>
+            {s.owned.length} territories · {s.history.length} completed
+            activities
+          </Label>
+          <Label>
+            {s.owned
+              .map((id) => demoTerritories.find((t) => t.id === id)?.name)
+              .join(" / ")}
+          </Label>
+          {s.history.slice(0, 3).map((h, i) => (
+            <Label key={i}>
+              {h.kind} · {h.meters / 1000} km
+            </Label>
+          ))}
+        </View>
+      )}
       <Label style={styles.muted}>
         {demo
-          ? "Local demo session. Nothing is saved to a production account."
+          ? "Local practice profile"
           : "You are browsing without an account. Sign-in arrives with the authentication milestone."}
       </Label>
       <View style={styles.row}>
@@ -24,8 +70,7 @@ export default function You() {
         />
       </View>
       <Label style={styles.muted}>
-        Motion follows your system preference. Sound is off; this foundation
-        plays no audio.
+        Motion and practice preferences are available in Settings.
       </Label>
       {demoAllowed() && (
         <View style={styles.row}>
@@ -37,6 +82,13 @@ export default function You() {
             trackColor={{ true: c.lime, false: c.line }}
           />
         </View>
+      )}
+      {!demo && (
+        <Button
+          secondary
+          label="Account access"
+          onPress={() => router.push("/flow/login")}
+        />
       )}
       <Button
         secondary

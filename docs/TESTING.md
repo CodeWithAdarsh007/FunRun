@@ -37,3 +37,7 @@ For browser checks install Chrome, set EXPO_PUBLIC_DEMO_ENABLED=true in apps/mob
 ## Remaining release gates
 
 Resolve npm advisories through a coordinated compatible Expo/Router upgrade and native regression, not audit --force. Test physical Android and iPhone: small screens, iOS safe areas, dynamic text, screen reader labels, hardware back, sheet drag/scroll/dismiss, repeated/interrupted navigation, reduced motion, haptics disabled, offline/permission flows. GPS and native map behavior cannot be verified before those integrations exist. No APK/IPA or store submission was produced.
+
+## Task 002 verification
+
+17 mobile tests and six API tests passed. The reducer tests cover interrupted countdown, pause/resume, insufficient distance, review, coverage rejection, upload error, duplicate submission, claim, attack, defense, expiry and reset. The browser walkthrough captures 18 screens and three phone viewports. Expo Doctor passed 20/20. TypeScript, ESLint, API compilation and Android/iOS/web exports passed. See TASK_002_REPORT.md for audit and device limits.

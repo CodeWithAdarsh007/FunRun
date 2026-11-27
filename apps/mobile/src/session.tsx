@@ -1,37 +1,80 @@
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
+import Storage from "@react-native-async-storage/async-storage";
 import * as Haptics from "expo-haptics";
-
+import { GameProvider } from "./demo/context";
+import { ReducedMotionConfig, ReduceMotion } from "react-native-reanimated";
 interface Session {
   demo: boolean;
-  setDemo: (value: boolean) => void;
+  setDemo: (v: boolean) => void;
   haptics: boolean;
-  setHaptics: (value: boolean) => void;
+  setHaptics: (v: boolean) => void;
+  reduced: boolean;
+  setReduced: (v: boolean) => void;
+  first: boolean;
+  complete: () => void;
   pulse: () => void;
 }
 const Context = createContext<Session | null>(null);
 export const demoAllowed = () =>
   __DEV__ && process.env.EXPO_PUBLIC_DEMO_ENABLED === "true";
 export function SessionProvider({ children }: React.PropsWithChildren) {
-  const [demo, updateDemo] = useState(false);
-  const [haptics, setHaptics] = useState(true);
+  const [demo, update] = useState(false),
+    [haptics, h] = useState(true),
+    [reduced, r] = useState(false),
+    [first, f] = useState(false);
+  useEffect(() => {
+    let live = true;
+    Storage.multiGet(["funrun.guide", "funrun.haptics", "funrun.motion"])
+      .then((rows) => {
+        if (live) {
+          const v = Object.fromEntries(rows);
+          f(v["funrun.guide"] !== "yes");
+          h(v["funrun.haptics"] !== "false");
+          r(v["funrun.motion"] === "true");
+        }
+      })
+      .catch(() => {
+        if (live) f(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+  const save = (k: string, v: string) => {
+    void Storage.setItem("funrun." + k, v).catch(() => {});
+  };
   return (
     <Context.Provider
       value={{
         demo,
-        setDemo: (value) => updateDemo(value && demoAllowed()),
+        setDemo: (v) => update(v && demoAllowed()),
         haptics,
-        setHaptics,
+        setHaptics: (v) => {
+          h(v);
+          save("haptics", String(v));
+        },
+        reduced,
+        setReduced: (v) => {
+          r(v);
+          save("motion", String(v));
+        },
+        first,
+        complete: () => {
+          f(false);
+          save("guide", "yes");
+        },
         pulse: () => {
           if (haptics) void Haptics.selectionAsync().catch(() => {});
         },
       }}
     >
-      {children}
+      {reduced && <ReducedMotionConfig mode={ReduceMotion.Always} />}
+      <GameProvider enabled={demo}>{children}</GameProvider>
     </Context.Provider>
   );
 }
 export function useSession() {
-  const value = useContext(Context);
-  if (!value) throw new Error("SessionProvider missing");
-  return value;
+  const v = useContext(Context);
+  if (!v) throw Error("SessionProvider missing");
+  return v;
 }

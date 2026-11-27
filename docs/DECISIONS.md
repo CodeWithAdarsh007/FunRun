@@ -20,3 +20,7 @@
 - npm audit reports 15 advisories (9 moderate, 6 high) in the SDK-55 tree as of 27 Nov 2026, including decode-uri-component/query-string, glob/minimatch and CLI Zod 3. Compatible npm audit fix did not eliminate these. Do not force major transitive replacements; upgrade Expo/Router together and rerun native QA before release. This is a release blocker, not a claim of production readiness.
 - Browser QA found unsupported BackHandler web registration and SVG responder warnings; platform-specific handlers fixed them. Small-screen sheet content uses a scroll container.
 - Windows npm ci cannot replace native binaries while Metro holds them open. Stop development servers before reinstalling dependencies.
+
+## P02 decisions
+
+Practice uses fictional drawing coordinates and accelerated deterministic ticks. A standard submission assumes simulated coverage; the coverage-gap scenario rejects it. These controls define no production GPS thresholds. Successful attacks create an outgoing battle. Claim and defense outcomes update only the in-memory practice state. An accepted activity grants 150 fixture XP. Only guide completion and accessibility preferences are stored on device. AsyncStorage was installed through Expo's SDK version resolver.

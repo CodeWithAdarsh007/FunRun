@@ -50,7 +50,7 @@ export function Dock({ state, navigation }: BottomTabBarProps) {
         paddingBottom: Math.max(insets.bottom, 12),
         paddingTop: 10,
         paddingHorizontal: 12,
-        backgroundColor: c.ink,
+        backgroundColor: active === "index" ? "#EAEDE5" : c.ink,
       }}
     >
       <View style={s.dock}>
@@ -104,13 +104,30 @@ export function Dock({ state, navigation }: BottomTabBarProps) {
                   },
                 ]}
               >
-                <Icon
-                  name={item.icon}
-                  color={
-                    item.name === "go" ? c.ink : selected ? c.lime : c.secondary
-                  }
-                />
-                {selected && (
+                {item.name === "go" ? (
+                  <Label
+                    style={{
+                      fontFamily: "SpaceGrotesk_700Bold",
+                      fontStyle: "italic",
+                      fontSize: 19,
+                      color: c.ink,
+                    }}
+                  >
+                    GO
+                  </Label>
+                ) : (
+                  <Icon
+                    name={item.icon}
+                    color={
+                      item.name === "go"
+                        ? c.ink
+                        : selected
+                          ? c.lime
+                          : c.secondary
+                    }
+                  />
+                )}
+                {selected && item.name !== "go" && (
                   <Label
                     numberOfLines={1}
                     style={{

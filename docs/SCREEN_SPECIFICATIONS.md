@@ -34,3 +34,7 @@ Remaining route architecture: /flow/[screen]. Screens are explicit planned-state
 | 26 | Privacy/safety | /flow/privacy-safety / foundation explanation |
 
 State component supports loading, empty, error, offline, permission-denied, pending-review and unavailable. No server success animation is implemented. Future routes need specific interaction contracts and tests before being marked complete.
+
+## Task 002 routes
+
+The first-run field guide also opens at /flow/onboarding. Explore owns search, filters, illustrative territories and sheet state. Go configures the selected challenge. /activity owns the immersive countdown, running, paused, summary, submission and result states. Arena opens /arena-detail for defense or simulated expiry. Crew and You read the same practice session. /flow/settings persists preferences and /flow/activity-history lists accepted practice sessions. Generic future production routes retain their availability explanations.

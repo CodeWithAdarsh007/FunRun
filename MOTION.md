@@ -19,3 +19,7 @@ Central values: apps/mobile/src/theme.ts. Use Reanimated UI-thread motion and Ge
 | Achievement | 800–1200 ms | Planned, skippable |
 
 Never animate production success from a client optimistic update or fixture. Pending review cannot trigger ownership feedback. Capture events must carry server identity/version. Test interrupted navigation, repeated presses, OS reduced motion, haptics off, sheet gestures and native frame performance before release.
+
+## P02 practice motion
+
+Practice countdown changes every second. Run metrics advance only while active. A validation result triggers a territory trace followed by fill, a 675 ms XP counter and a shield on defense. Rankings animate layout changes over 350 ms. The guide uses an original route drawing. Saved reduced motion overrides system motion in the direction of less animation. Native frame timing awaits device measurement.

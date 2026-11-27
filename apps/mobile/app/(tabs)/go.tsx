@@ -6,13 +6,30 @@ import { useSession } from "../../src/session";
 import { demoTerritories } from "../../src/demo/fixtures";
 import { colors as c } from "../../src/theme";
 
+import { useGame } from "../../src/demo/context";
+import { distanceFor } from "../../src/demo/game";
 export default function Go() {
   const { demo, pulse } = useSession();
   const { territory: id } = useLocalSearchParams<{ territory?: string }>();
   const territory = demo ? demoTerritories.find((t) => t.id === id) : undefined;
+  const [s, dispatch] = useGame();
+  const target = territory ?? demoTerritories[0];
+  const kind =
+    target.id === "demo-grove" && s.defense === "incoming"
+      ? "Defense"
+      : target.id === "demo-canal"
+        ? "Claim"
+        : "Attack";
+  const blocked =
+    (kind === "Claim" && s.owned.includes(target.id)) ||
+    (kind === "Attack" &&
+      (s.attack === target.id || s.owned.includes(target.id)));
   const [mode, setMode] = useState<"Run" | "Walk">("Run");
   return (
-    <Page eyebrow="GO / CHALLENGE SETUP" title={territory?.name ?? "Run setup"}>
+    <Page
+      eyebrow="GO / CHALLENGE SETUP"
+      title={demo ? target.name : "Run setup"}
+    >
       <View style={{ flexDirection: "row", gap: 12 }}>
         {(["Run", "Walk"] as const).map((value) => (
           <Button
@@ -31,7 +48,7 @@ export default function Go() {
           {territory ? "Example target distance" : "Default claim distance"}
         </Label>
         <Label style={styles.metric}>
-          {territory ? territory.challengeDistanceM / 1000 : 5}
+          {distanceFor(kind) / 1000}
           <Label style={{ fontSize: 24 }}> km</Label>
         </Label>
         <Label style={{ color: c.lime }}>
@@ -41,11 +58,32 @@ export default function Go() {
       <Label>
         Stay on public paths. Stop somewhere safe before using your phone.
       </Label>
-      <State
-        kind="unavailable"
-        detail="GPS recording is not implemented in Task 001. No location is collected and no activity can be submitted."
+      {demo ? (
+        <>
+          <Label>{kind} · Simulated GPS ready</Label>
+          <Button
+            disabled={blocked}
+            label={blocked ? "Challenge resolved" : "Start practice"}
+            onPress={() => {
+              dispatch({ type: "start", kind, id: target.id, mode });
+              router.push("/activity");
+            }}
+          />
+        </>
+      ) : (
+        <>
+          <State
+            kind="unavailable"
+            detail="Live GPS recording is unavailable. Enter practice from Explore to try a simulated activity."
+          />
+          <Button label="Recording unavailable" disabled onPress={() => {}} />
+        </>
+      )}
+      <Button
+        secondary
+        label="Return to Explore"
+        onPress={() => router.navigate("/(tabs)")}
       />
-      <Button label="Recording unavailable" disabled onPress={() => {}} />
       <Button
         secondary
         label="Location and safety details"
