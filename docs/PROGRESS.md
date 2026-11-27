@@ -1,5 +1,10 @@
 # Progress
 
+## Task 003 running-first update
+
+**Implemented** for Task 003: untargeted native recorder, Mapbox configuration, foreground and opt-in background capture, local draft/history, route summary and private-by-default image sharing. **Tested:** synthetic sample filtering, browser setup and Android prebuild. **In progress:** native acceptance. **Blocked:** physical device QA and configured public map token. **Planned:** native QA, reviewed overlays, authenticated sync and optional game evaluation.
+
+
 Updated 27 November 2026. Task 001 P00/P01 foundation is implemented and locally checked; release readiness is not claimed.
 
 ## Implemented

@@ -1,5 +1,10 @@
 # FunRun
 
+## Task 003 running-first update
+
+Task 003 makes FunRun a running-first GPS application. GO records any outdoor run or walk, saves locally and shows history under You. Goals and territory competition are optional. See [the native setup and verification report](docs/TASK_003_REPORT.md) and [current product direction](docs/PRODUCT_DIRECTION_V3.md). Earlier task sections below describe the historical foundation.
+
+
 ## Task 002 practice experience
 
 The P02 frontend adds an opt-in, accelerated practice game. Complete the field guide and choose **Enter practice**, or open practice from Explore. Search for Canal loop to claim, East yard to attack, or visit Arena to defend The grove. Each active second represents 500 m and 2:30 of simulated moving time. Finish after 10 ticks for a claim or defense and 20 ticks for an attack. Choose a submission scenario in the summary. XP, territories, battle state, activity history and rankings share the same in-memory session.

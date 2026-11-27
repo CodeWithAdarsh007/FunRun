@@ -5,6 +5,11 @@ export interface MapViewport {
   east: number;
   north: number;
 }
+export interface ReviewedTerritory extends Territory {
+  geometry:
+    | { type: "Polygon"; coordinates: [number, number][][] }
+    | { type: "MultiPolygon"; coordinates: [number, number][][][] };
+}
 export interface MapProvider {
   kind: "mapbox";
   available: boolean;
@@ -13,9 +18,9 @@ export interface MapProvider {
   loadTerritories(
     viewport: MapViewport,
     signal: AbortSignal,
-  ): Promise<Territory[]>;
+  ): Promise<ReviewedTerritory[]>;
 }
-export const nativeMapProvider: MapProvider = {
+export const territoryProvider: MapProvider = {
   kind: "mapbox",
   available: false,
   unavailableReason:

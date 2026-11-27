@@ -8,6 +8,7 @@ import { colors as c } from "../../src/theme";
 
 import { useGame } from "../../src/demo/context";
 import { distanceFor } from "../../src/demo/game";
+import RunningMap from "../../src/maps/RunningMap";
 export default function Go() {
   const { demo, pulse } = useSession();
   const { territory: id } = useLocalSearchParams<{ territory?: string }>();
@@ -25,6 +26,22 @@ export default function Go() {
     (kind === "Attack" &&
       (s.attack === target.id || s.owned.includes(target.id)));
   const [mode, setMode] = useState<"Run" | "Walk">("Run");
+  if (!demo)
+    return (
+      <Page eyebrow="GO" title="Free activity">
+        <View style={{ height: 240 }}>
+          <RunningMap />
+        </View>
+        <Label>
+          Record a run or walk anywhere outdoors. Your route and activity stay
+          on this device.
+        </Label>
+        <Button
+          label="Set up a run or walk"
+          onPress={() => router.push("/record")}
+        />
+      </Page>
+    );
   return (
     <Page
       eyebrow="GO / CHALLENGE SETUP"

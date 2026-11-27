@@ -1,0 +1,21 @@
+import type { Sample } from "./model";
+export async function enable(_background = false) {
+  throw Error(
+    "Location recording requires the Android or iOS development build.",
+  );
+}
+export async function locate(): Promise<Sample> {
+  await enable();
+  throw Error("Location unavailable");
+}
+export async function running(_background: boolean) {
+  return false;
+}
+export async function stop() {}
+export async function collect(
+  _id: string,
+  _background: boolean,
+  _onError: () => void,
+) {
+  await enable();
+}

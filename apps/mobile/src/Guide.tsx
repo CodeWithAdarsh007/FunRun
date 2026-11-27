@@ -6,16 +6,16 @@ import { useSession, demoAllowed } from "./session";
 import { colors as c } from "./theme";
 const pages = [
   [
-    "Discover your city",
-    "Explore a district and tap a boundary to see who holds it.",
+    "Run or walk anywhere",
+    "Tap GO and choose Run or Walk. Pick any outdoor route.",
   ],
   [
-    "Run to claim",
-    "Choose a neutral territory. Cover the required distance and route to qualify.",
+    "Save your activity",
+    "Finish at any distance and save your route, time and pace on this device.",
   ],
   [
-    "Hold your ground",
-    "A successful attack opens a defense window. A successful defense protects your territory.",
+    "Explore optional competition",
+    "Territory challenges are optional. A run counts as your activity even outside playable districts.",
   ],
   [
     "Move safely",

@@ -1,5 +1,10 @@
 # Decisions and unresolved requirements
 
+## Task 003 running-first update
+
+Running is independent of territory eligibility. Mapbox 10.2 remains the sole native provider, web uses an explicit unavailable adapter, and the bundled location SDK uses an app-private SQLite database. Open gameplay decisions include multiple eligible territories, automatic neutral claim, explicit confirmation, route coverage and reuse of one activity for several actions.
+
+
 - Task 001 overrides the older phase-1 auth/map/staging exit gate: implement P00/P01 shell and API only. No production gameplay endpoints.
 - Existing remote README and originals are preserved. Work occurs on task/001-foundation; no main merge or public deployment.
 - Expo SDK 55 stable maintenance line selected for established RN/bottom-sheet compatibility; resolve native versions using expo install and check with Expo Doctor. Newer SDK 58 exists; no upgrade churn before the competition.

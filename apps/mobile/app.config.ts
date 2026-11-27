@@ -8,9 +8,27 @@ const config: ExpoConfig = {
   version: "0.1.0",
   orientation: "portrait",
   userInterfaceStyle: "dark",
-  plugins: ["expo-router", "expo-font"],
+  plugins: [
+    "expo-router",
+    "expo-font",
+    "@rnmapbox/maps",
+    "expo-sqlite",
+    "expo-sharing",
+    [
+      "expo-location",
+      {
+        isIosBackgroundLocationEnabled: true,
+        isAndroidBackgroundLocationEnabled: true,
+        isAndroidForegroundServiceEnabled: true,
+        locationWhenInUsePermission:
+          "Allow FunRun to record your outdoor route.",
+        locationAlwaysAndWhenInUsePermission:
+          "Allow FunRun to continue recording an activity when your screen is locked.",
+      },
+    ],
+  ],
   ios: { supportsTablet: false, bundleIdentifier: "com.funrun.mobile" },
-  android: { package: "com.funrun.mobile" },
+  android: { package: "com.funrun.mobile", allowBackup: false },
   web: { bundler: "metro", output: "single" },
 };
 export default config;

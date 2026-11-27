@@ -1,5 +1,10 @@
 # Motion contract
 
+## Task 003 running-first update
+
+Real recording uses steady metrics and camera movements. No looping competition decoration during activity. Capture and XP animations apply only to practice game results until server-authoritative game evaluation exists.
+
+
 Central values: apps/mobile/src/theme.ts. Use Reanimated UI-thread motion and Gesture Handler. Motion must be meaningful, interruptible and respect system reduced motion. Haptics are optional; no audio is implemented. No decorative loops or recording distractions. 60 FPS is a target, not a verified claim.
 
 | Trigger | Target | Behavior / status |

@@ -3,18 +3,21 @@ import { BackHandler, Platform, View } from "react-native";
 import { router } from "expo-router";
 import BottomSheet, { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { useReducedMotion } from "react-native-reanimated";
-import { brand } from "@funrun/shared";
-import { Button, Label, Page, State } from "../../src/ui";
+import { Button, Label } from "../../src/ui";
 import { colors as c } from "../../src/theme";
 import { demoAllowed, useSession } from "../../src/session";
 import { DemoMap } from "../../src/maps/DemoMap";
 import { demoTerritories, closedTerritory } from "../../src/demo/fixtures";
-import { nativeMapProvider } from "../../src/maps/provider";
 
 import { useGame } from "../../src/demo/context";
 import { Guide } from "../../src/Guide";
+import RunningMap from "../../src/maps/RunningMap";
+import { locate } from "../../src/running/gps";
+import type { Sample } from "../../src/running/model";
 export default function Explore() {
   const { demo, setDemo, first } = useSession();
+  const [position, setPosition] = useState<Sample>();
+  const [locationError, setLocationError] = useState("");
   const [selected, setSelected] = useState<string>();
   const sheet = useRef<BottomSheet>(null);
   const [s] = useGame();
@@ -36,30 +39,33 @@ export default function Explore() {
   if (first) return <Guide done={() => {}} />;
   if (!demo)
     return (
-      <Page eyebrow="EXPLORE" title={brand.name}>
-        <Label style={{ fontSize: 20, lineHeight: 30 }}>
-          Discover playable districts.
-        </Label>
-        <State
-          kind="unavailable"
-          detail={nativeMapProvider.unavailableReason!}
-        />
-        {demoAllowed() && (
-          <Button
-            label="Explore the development demo"
-            onPress={() => setDemo(true)}
-          />
-        )}
-        <Label>
-          Only reviewed, safe geographical territories will be playable.
-          Browsing never requires sharing your location.
-        </Label>
-        <Button
-          secondary
-          label="How challenges work"
-          onPress={() => router.push("/flow/onboarding")}
-        />
-      </Page>
+      <View style={{ flex: 1, backgroundColor: c.ink }}>
+        <View style={{ flex: 1 }}>
+          <RunningMap position={position} />
+        </View>
+        <View style={{ paddingHorizontal: 16 }}>
+          {!!locationError && <Label>{locationError}</Label>}
+          {Platform.OS !== "web" && (
+            <Button
+              secondary
+              label="Show my location"
+              onPress={() => {
+                setLocationError("");
+                void locate()
+                  .then(setPosition)
+                  .catch((e) => setLocationError(e.message));
+              }}
+            />
+          )}
+          {demoAllowed() && (
+            <Button
+              secondary
+              label="Explore the development demo"
+              onPress={() => setDemo(true)}
+            />
+          )}
+        </View>
+      </View>
     );
   return (
     <View style={{ flex: 1 }}>

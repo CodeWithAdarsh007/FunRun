@@ -1,5 +1,10 @@
 # Verification record
 
+## Task 003 running-first update
+
+Task 003 separates synthetic metric tests, mocked persistence tests, web layout checks, native config generation, SDK diagnostics, and physical outdoor verification. See TASK_003_REPORT.md for exact device steps and remaining verification.
+
+
 Executed on Windows with Node 24.14.0, npm 11.11.1, 27 November 2026 (Asia/Calcutta).
 
 | Check | Actual result |

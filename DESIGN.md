@@ -1,5 +1,10 @@
 # FunRun design
 
+## Task 003 running-first update
+
+GO prioritizes Run or Walk, GPS readiness, and start. Optional goals never block free activity. Keep recording metrics legible and hide the dock during recording and pause. Use genuine Mapbox maps in normal native mode. Keep fictional geography inside opt-in practice. The browser shell is centered at a maximum of 480 pixels.
+
+
 Urban athletics, modern sportswear, Gen-Z competitive play, clean cartography and editorial typography. Design each screen for its purpose: map canvas, battle timeline, glanceable run controls, ranking rows, personal settings. Avoid repetitive cards and generic dashboard navigation. Outdoor usability is the priority.
 
 Tokens live in apps/mobile/src/theme.ts. Midnight Ink #07111F and Deep Navy #0D1B2A form base surfaces; Ice Mist #DCE7F3 text. Volt Lime #C7FF4A means primary action/player ownership; Hyper Coral #FF6B57 conflict/warning; Aqua Pulse #35E0C8 verified success; Signal Violet #7A5CFF progression; Slate Gray #7E8CA0 neutral territory. Do not use every accent on every screen. Pair every state with text or an icon. Use secondary text #AABBD0 for readability rather than small slate text.

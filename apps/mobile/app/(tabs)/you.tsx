@@ -93,7 +93,9 @@ export default function You() {
       <Button
         secondary
         label="Activity history"
-        onPress={() => router.push("/flow/activity-history")}
+        onPress={() =>
+          router.push(demo ? "/flow/activity-history" : "/local-history")
+        }
       />
       <Button
         secondary

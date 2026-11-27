@@ -1,5 +1,10 @@
 # Architecture
 
+## Task 003 running-first update
+
+Real native GPS acquisition, SQLite persistence and metric derivation are separate from practice state. Mapbox and web unavailable adapters share a presentation boundary. Background fixes enter the same transaction queue as foreground fixes, with segment timestamp guards. Saved activities retain local sync status and do not trigger production game mutations.
+
+
 npm workspace monorepo: apps/mobile (Expo Router), services/api (Express 5), services/worker (durable job contract), packages/shared (branding, contracts, configurable rule defaults), database/migrations and infrastructure (future implementation boundaries).
 
 Mobile owns presentation and future GPS collection only. Five primary routes share accessible components and tokens. Remaining screen inventory uses /flow/[screen] with explicit planned-state copy. Production mode has no fixture metrics. Development demo requires both __DEV__ and EXPO_PUBLIC_DEMO_ENABLED=true plus user opt-in; no service credentials, writes or location reads occur.

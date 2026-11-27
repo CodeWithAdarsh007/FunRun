@@ -1,5 +1,10 @@
 # Screen inventory
 
+## Task 003 running-first update
+
+Normal Explore uses the native geographical map or an explicit unavailable state. GO opens free Run/Walk setup. /record handles permissions, recording, pause, summary and sharing. /local-history lists saved activities separately from practice history. Optional territory eligibility occurs after saving, in a future server flow.
+
+
 Five primary destinations implemented under app/(tabs): Explore (provider-unavailable or isolated illustration + detail sheet), Arena (empty or example incoming/outgoing), Go (run/walk setup, unavailable recording), Crew (empty or fictional scope ranking), You (guest/demo identity, haptics, demo toggle, links).
 
 Remaining route architecture: /flow/[screen]. Screens are explicit planned-state informational scaffolds, not production implementations. Splash is a root wordmark reveal. Inventory below covers all 26 requested screens:

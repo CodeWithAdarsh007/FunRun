@@ -1,5 +1,7 @@
 import "react-native-gesture-handler";
 import React from "react";
+import { Platform, View } from "react-native";
+import "../src/running/gps";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -21,19 +23,30 @@ export default function Root() {
   if (!loaded && !error) return null;
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.ink }}>
-      <SafeAreaProvider>
-        <SessionProvider>
-          <StatusBar style="light" />
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: colors.ink },
-              animation: "none",
-            }}
-          />
-          <Splash />
-        </SessionProvider>
-      </SafeAreaProvider>
+      <View
+        style={[
+          { flex: 1 },
+          Platform.OS === "web" && {
+            width: "100%",
+            maxWidth: 480,
+            alignSelf: "center",
+          },
+        ]}
+      >
+        <SafeAreaProvider>
+          <SessionProvider>
+            <StatusBar style="light" />
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: colors.ink },
+                animation: "none",
+              }}
+            />
+            <Splash />
+          </SessionProvider>
+        </SafeAreaProvider>
+      </View>
     </GestureHandlerRootView>
   );
 }

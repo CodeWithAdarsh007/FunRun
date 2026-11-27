@@ -1,5 +1,10 @@
 # FunRun development instructions
 
+## Task 003 running-first update
+
+Task 003 and docs/PRODUCT_DIRECTION_V3.md take precedence over earlier task scopes and specs. GO must record and save untargeted outdoor runs and walks of any distance with local storage. Never require a territory, battle, minimum distance, goal, backend or map token. Only optional server-side game evaluation uses distance and coverage eligibility. Demo reset must never affect local real activity data.
+
+
 Read README.md, docs/PROGRESS.md, docs/DECISIONS.md and all six v2 specifications before changing domain behavior. Task scope in docs/specifications/TASK_001.md supersedes conflicting older phase definitions. Preserve original DOCX files.
 
 Work in this repository root using npm workspaces. Do not nest another project. Keep TypeScript strict, secrets out of source, and package-lock.json synchronized. Run npm run typecheck, npm run lint, npm test, npm run build and npm run bundle:mobile for meaningful foundation changes.

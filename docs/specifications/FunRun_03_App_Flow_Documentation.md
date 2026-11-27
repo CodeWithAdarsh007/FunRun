@@ -1,5 +1,8 @@
 # APPLICATION FLOW DOCUMENT
 
+> Historical v2 specification. [Product direction v3](../PRODUCT_DIRECTION_V3.md) takes precedence. GO records and saves outdoor runs and walks independently of territory, goals, minimum distance, accounts and server validation. Game eligibility rules apply only to optional competition.
+
+
 User journeys • Navigation and gameplay state flows
 
 FunRun | Pan-India GPS fitness strategy game
