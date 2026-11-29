@@ -31,9 +31,20 @@ export function Page({
   children,
   eyebrow,
   title,
-}: React.PropsWithChildren<{ eyebrow: string; title: string }>) {
+  header,
+  compact,
+}: React.PropsWithChildren<{
+  eyebrow: string;
+  title: string;
+  header?: React.ReactNode;
+  compact?: boolean;
+}>) {
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.page}
+      contentContainerStyle={[styles.content, compact && { gap: 8 }]}
+    >
+      {header}
       <Label style={styles.eyebrow}>{eyebrow}</Label>
       <Heading>{title}</Heading>
       {children}

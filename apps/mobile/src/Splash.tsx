@@ -1,35 +1,64 @@
-import Svg, { Path } from "react-native-svg";
-import React, { useEffect, useState } from "react";
-import { StyleSheet } from "react-native";
+import React, { useEffect } from "react";
+import { Image, StyleSheet, View } from "react-native";
+import Svg, { Circle, Path } from "react-native-svg";
 import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedProps,
   useAnimatedStyle,
-  useSharedValue,
-  withTiming,
   useReducedMotion,
-  ReduceMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
 } from "react-native-reanimated";
-import { brand } from "@funrun/shared";
-import { colors, motion, tokens } from "./theme";
+import { useSession } from "./session";
+import { shieldArt, wordmarkArt } from "./BrandLogo";
+import { colors } from "./theme";
+
+const stillShield = require("../../../assets/branding/funrun-splash-shield.png");
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+const shieldWidth = 148;
 
 export function Splash() {
-  const [visible, setVisible] = useState(true);
-  const reduced = useReducedMotion();
-  const opacity = useSharedValue(0);
-  const textStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  const systemReduced = useReducedMotion();
+  const { reduced } = useSession();
+  const staticPose = systemReduced || reduced;
+  const progress = useSharedValue(0);
+
   useEffect(() => {
-    opacity.value = withTiming(1, {
-      duration: reduced ? 0 : motion.splash,
-      reduceMotion: ReduceMotion.System,
-    });
-    const timeout = setTimeout(
-      () => setVisible(false),
-      reduced ? 0 : motion.splash + 100,
+    if (staticPose) return;
+    progress.value = withRepeat(
+      withTiming(1, { duration: 2300, easing: Easing.linear }),
+      -1,
     );
-    return () => clearTimeout(timeout);
-  }, [opacity, reduced]);
-  if (!visible) return null;
+    return () => cancelAnimation(progress);
+  }, [progress, staticPose]);
+
+  const runner = useAnimatedStyle(() => {
+    const t = progress.value;
+    return {
+      opacity: Math.min(1, t * 20, (1 - t) * 13),
+      transform: [
+        { translateX: (0.08 + 0.69 * t) * shieldWidth },
+        { translateY: (0.63 + 0.27 * (1 - t) ** 2) * shieldWidth },
+      ],
+    };
+  });
+  const limbs = useAnimatedProps(() => {
+    const cycle = progress.value * Math.PI * 2 * 6;
+    const swing = Math.sin(cycle);
+    const lead = Math.max(0, Math.cos(cycle));
+    const trail = Math.max(0, -Math.cos(cycle));
+    return {
+      d: `M 13 9 L ${9 - 3 * swing} 12 L ${5 - 4 * swing} ${11 + 2 * swing}
+        M 13 9 L ${17 + 3 * swing} 13 L ${21 + 3 * swing} ${10 + 2 * swing}
+        M 11 16 L ${11 + 5 * swing} 21 L ${11 + 8 * swing} ${27 - 4 * lead}
+        M 11 16 L ${11 - 5 * swing} 21 L ${11 - 8 * swing} ${27 - 4 * trail}`,
+    };
+  });
+
   return (
-    <Animated.View
+    <View
       accessibilityLabel="FunRun starting"
       style={[
         StyleSheet.absoluteFillObject,
@@ -41,24 +70,41 @@ export function Splash() {
         },
       ]}
     >
-      <Animated.View style={textStyle}>
-        <Svg width={90} height={34} viewBox="0 0 90 34">
-          <Path
-            d="M2 26l22-14 16 7 30-15 17 4"
-            stroke={colors.lime}
-            strokeWidth={3}
-            fill="none"
-          />
-        </Svg>
-      </Animated.View>
-      <Animated.Text
-        style={[
-          { fontFamily: tokens.font.display, fontSize: 48, color: colors.lime },
-          textStyle,
-        ]}
-      >
-        {brand.name}
-      </Animated.Text>
-    </Animated.View>
+      <View style={{ width: shieldWidth, aspectRatio: 494 / 523 }}>
+        <Image
+          source={staticPose ? shieldArt : stillShield}
+          style={{ width: "100%", height: "100%" }}
+          resizeMode="contain"
+        />
+        {!staticPose && (
+          <Animated.View
+            style={[{ position: "absolute", left: -11, top: -25 }, runner]}
+          >
+            <Svg width={24} height={27} viewBox="0 0 25 28">
+              <Circle cx={15.8} cy={4.4} r={3.3} fill="white" />
+              <Path
+                d="M 14 9 L 11 16"
+                stroke="white"
+                strokeWidth={4}
+                strokeLinecap="round"
+              />
+              <AnimatedPath
+                animatedProps={limbs}
+                stroke="white"
+                fill="none"
+                strokeWidth={2.5}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </Svg>
+          </Animated.View>
+        )}
+      </View>
+      <Image
+        source={wordmarkArt}
+        style={{ width: 260, height: 44, marginTop: 5 }}
+        resizeMode="contain"
+      />
+    </View>
   );
 }

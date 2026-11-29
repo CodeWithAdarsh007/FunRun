@@ -1,5 +1,5 @@
 import "react-native-gesture-handler";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Platform, View } from "react-native";
 import "../src/running/gps";
 import { Stack } from "expo-router";
@@ -10,10 +10,20 @@ import { useFonts } from "expo-font";
 import { SpaceGrotesk_700Bold } from "@expo-google-fonts/space-grotesk/700Bold";
 import { Manrope_500Medium } from "@expo-google-fonts/manrope/500Medium";
 import { Manrope_700Bold } from "@expo-google-fonts/manrope/700Bold";
-import { AuthProvider } from "../src/auth";
+import { AuthProvider, useAuth } from "../src/auth";
 import { SessionProvider } from "../src/session";
 import { colors } from "../src/theme";
 import { Splash } from "../src/Splash";
+
+function StartupSplash({ fontsReady }: { fontsReady: boolean }) {
+  const { gate } = useAuth();
+  const ready = fontsReady && gate !== "loading";
+  const [initialized, setInitialized] = useState(false);
+  useEffect(() => {
+    if (ready) setInitialized(true);
+  }, [ready]);
+  return initialized || ready ? null : <Splash />;
+}
 
 export default function Root() {
   const [loaded, error] = useFonts({
@@ -21,7 +31,6 @@ export default function Root() {
     Manrope_500Medium,
     Manrope_700Bold,
   });
-  if (!loaded && !error) return null;
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.ink }}>
       <View
@@ -45,7 +54,7 @@ export default function Root() {
                   animation: "none",
                 }}
               />
-              <Splash />
+              <StartupSplash fontsReady={loaded || !!error} />
             </SessionProvider>
           </AuthProvider>
         </SafeAreaProvider>

@@ -10,6 +10,7 @@ export default function RunningMap({
   historical,
 }: MapProps) {
   const token = process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN;
+  const configured = !!token && /^pk\.[\w.-]+$/.test(token);
   const [ready, setReady] = useState(false),
     [error, setError] = useState(""),
     [attempt, retry] = useState(0);
@@ -17,17 +18,19 @@ export default function RunningMap({
   const firstFocus = useRef(false);
   const [sdk, setSdk] = useState<typeof import("@rnmapbox/maps")>();
   useEffect(() => {
-    if (!token?.startsWith("pk.")) return;
+    if (!configured) return;
     try {
       const maps = require("@rnmapbox/maps") as typeof import("@rnmapbox/maps");
-      maps.default.setTelemetryEnabled(false);
       void Promise.resolve(maps.default.setAccessToken(token))
-        .then(() => setSdk(maps))
+        .then(() => {
+          maps.default.setTelemetryEnabled(false);
+          setSdk(maps);
+        })
         .catch(() => setError("Mapbox could not initialize."));
     } catch {
       setError("Mapbox requires a native development build.");
     }
-  }, [token]);
+  }, [configured, token]);
   const latest = position ?? lines[lines.length - 1]?.at(-1);
   const center = latest
     ? ([latest.longitude, latest.latitude] as [number, number])
@@ -79,7 +82,7 @@ export default function RunningMap({
       >
         <Label style={{ color: "#07111F" }}>
           {error ||
-            (!token?.startsWith("pk.")
+            (!configured
               ? "Map unavailable. Add a public Mapbox token."
               : "Loading map…")}
         </Label>
@@ -107,6 +110,8 @@ export default function RunningMap({
         styleURL="mapbox://styles/mapbox/outdoors-v12"
         attributionEnabled
         logoEnabled
+        scaleBarEnabled={ready}
+        scaleBarPosition={{ top: 8, left: 8 }}
         onDidFinishLoadingMap={() => setReady(true)}
         onMapLoadingError={() =>
           setError("Map tiles could not load. Check your connection and token.")
@@ -167,16 +172,21 @@ export default function RunningMap({
       )}
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel="Recenter · North"
         onPress={focus}
         style={{
           position: "absolute",
-          right: 12,
-          top: 12,
-          padding: 12,
+          right: 8,
+          top: 8,
+          width: 44,
+          height: 44,
+          borderRadius: 8,
+          alignItems: "center",
+          justifyContent: "center",
           backgroundColor: "#07111F",
         }}
       >
-        <Label>Recenter · North</Label>
+        <Label style={{ fontSize: 14 }}>N</Label>
       </Pressable>
     </View>
   );

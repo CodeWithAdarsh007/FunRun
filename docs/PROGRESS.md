@@ -63,3 +63,15 @@ No real authentication, GPS, production territories, earned XP, ownership valida
 - In progress. Physical-device and successful hosted account acceptance.
 - Blocked. Hosted signup verification requires an inbox the owner controls. Android runtime acceptance requires an authorized ARM64 device. The dependency audit still reports 16 advisories.
 - Planned. Verify the authenticated profile row, retained session and native map and GPS on a device before external submission.
+
+## Android startup hotfix
+
+- Implemented. Expo prebuild generates the Android Mapbox public-token resource. The native map waits for token setup before calling telemetry or mounting, and shows an unavailable state when the token is missing.
+- Tested. Mobile TypeScript passed. The signed incremental standalone APK contains the three configured public values and matching native resource. An in-place update on a physical Android phone cold-launched without Metro, rendered native Mapbox tiles and produced no fresh FunRun crash entries.
+- Blocked. First-run Welcome on the phone requires a fresh app profile. The existing session and data were retained.
+
+## Task 006 branding
+
+- Implemented. Supplied shield and wordmark on Welcome, account and brand headers, shield-only launcher icons and favicon, startup-bound runner animation, and a 9:16 story card using measured activity statistics. The existing route opt-in and native share sheet remain in place.
+- Tested. Focused mobile TypeScript and lint checks and Expo icon asset-path resolution.
+- Blocked. Native animation, scale positioning and actual shared PNG rendering await device QA on a future APK build.

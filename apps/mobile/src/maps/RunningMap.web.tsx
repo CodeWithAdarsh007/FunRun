@@ -37,6 +37,10 @@ export default function RunningMap({
     }
     map.current = instance;
     instance.addControl(new mapboxgl.NavigationControl(), "top-right");
+    instance.addControl(
+      new mapboxgl.ScaleControl({ maxWidth: 80, unit: "metric" }),
+      "bottom-left",
+    );
     instance.on("load", () => {
       instance.addSource("run", {
         type: "geojson",
@@ -141,16 +145,21 @@ export default function RunningMap({
       {status === "ready" && (
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel="Recenter · North"
           onPress={focus}
           style={{
             position: "absolute",
             right: 8,
             bottom: 32,
-            padding: 10,
+            width: 44,
+            height: 44,
+            borderRadius: 8,
+            alignItems: "center",
+            justifyContent: "center",
             backgroundColor: "#07111F",
           }}
         >
-          <Label>Recenter · North</Label>
+          <Label style={{ fontSize: 14 }}>N</Label>
         </Pressable>
       )}
     </View>

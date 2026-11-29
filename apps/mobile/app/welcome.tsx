@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { View } from "react-native";
 import { Redirect, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { brand } from "@funrun/shared";
+import { BrandLogo } from "../src/BrandLogo";
 import { useAuth } from "../src/auth";
 import { useSession } from "../src/session";
 import { Button, Label } from "../src/ui";
@@ -24,16 +24,7 @@ export default function Welcome() {
         <View
           style={{ borderLeftWidth: 4, borderColor: c.lime, paddingLeft: 20 }}
         >
-          <Label
-            accessibilityRole="header"
-            style={{
-              fontFamily: "SpaceGrotesk_700Bold",
-              fontSize: 56,
-              lineHeight: 66,
-            }}
-          >
-            {brand.name}
-          </Label>
+          <BrandLogo width={232} stacked />
           <Label style={{ fontSize: 18, lineHeight: 27, color: c.secondary }}>
             Record any route. Save your runs and walks on this device.
           </Label>

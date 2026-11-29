@@ -4,7 +4,7 @@ import Svg, { Path, Polygon, Text as T, Rect, G } from "react-native-svg";
 import { demoTerritories, closedTerritory } from "../demo/fixtures";
 import { useGame } from "../demo/context";
 import { Label } from "../ui";
-import brand from "../../../../packages/shared/brand.json";
+import { BrandLogo } from "../BrandLogo";
 import { cartography } from "../theme";
 const { ink, canvas: paper } = cartography;
 const roads = [
@@ -221,16 +221,16 @@ export function DemoMap({
           }}
         >
           <View>
-            <Label
+            <View
               style={{
-                fontSize: 27,
-                lineHeight: 32,
-                color: ink,
-                fontFamily: "SpaceGrotesk_700Bold",
+                alignSelf: "flex-start",
+                backgroundColor: "#07111F",
+                padding: 5,
+                borderRadius: 4,
               }}
             >
-              {brand.name}
-            </Label>
+              <BrandLogo width={96} />
+            </View>
             <Label style={{ color: ink, fontSize: 12 }}>
               Millwater · illustrative district
             </Label>

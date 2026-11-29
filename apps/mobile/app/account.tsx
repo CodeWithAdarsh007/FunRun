@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { supabase, useAuth, permissionKey } from "../src/auth";
 import { Button, Label, Page } from "../src/ui";
+import { BrandLogo } from "../src/BrandLogo";
 import { colors as c } from "../src/theme";
 import Storage from "@react-native-async-storage/async-storage";
 import { requestNotificationPermission } from "../src/notification-permission";
@@ -188,6 +189,7 @@ export default function Account() {
     <SafeAreaView style={{ flex: 1, backgroundColor: c.ink }}>
       <Page
         eyebrow="ACCOUNT"
+        header={<BrandLogo width={126} />}
         title={
           consent
             ? consent === "location"

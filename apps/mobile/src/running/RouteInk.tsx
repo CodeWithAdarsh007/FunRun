@@ -1,7 +1,13 @@
 import React from "react";
 import Svg, { Polyline } from "react-native-svg";
 import type { Sample } from "./model";
-export function RouteInk({ lines }: { lines: Sample[][] }) {
+export function RouteInk({
+  lines,
+  height = 180,
+}: {
+  lines: Sample[][];
+  height?: number | "100%";
+}) {
   const paths = lines.filter((line) => line.length > 1);
   const points = paths.flat();
   if (!points.length) return null;
@@ -25,7 +31,7 @@ export function RouteInk({ lines }: { lines: Sample[][] }) {
   return (
     <Svg
       width="100%"
-      height={180}
+      height={height}
       viewBox="0 0 200 180"
       accessibilityLabel="Recorded route outline"
     >

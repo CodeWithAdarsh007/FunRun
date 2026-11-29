@@ -16,7 +16,7 @@ import { Button, Heading, Label, Page, styles } from "../src/ui";
 import { colors as c } from "../src/theme";
 import RunningMap from "../src/maps/RunningMap";
 import { shareCard } from "../src/running/activity-share";
-import { RouteInk } from "../src/running/RouteInk";
+import { StoryCard } from "../src/running/StoryCard";
 import { change, draft, history } from "../src/running/storage";
 import {
   collect,
@@ -447,6 +447,7 @@ export default function RecordActivity() {
     <SafeAreaView style={{ flex: 1, backgroundColor: c.ink }}>
       <Stack.Screen options={{ gestureEnabled: !active }} />
       <Page
+        compact={summary}
         eyebrow={
           a?.mode === "Walk" || (!a && mode === "Walk")
             ? "OUTDOOR WALK"
@@ -583,7 +584,7 @@ export default function RecordActivity() {
                 : ""}
             </Label>
             {summary && (
-              <View style={{ height: 220 }}>
+              <View style={{ height: 196 }}>
                 <RunningMap
                   lines={result.lines.filter((line) => line.length > 1)}
                   position={result.lines.at(-1)?.at(-1)}
@@ -593,7 +594,6 @@ export default function RecordActivity() {
             )}
             {summary && (
               <>
-                <RouteInk lines={result.lines} />
                 <Label>{new Date(a.started).toLocaleString()}</Label>
                 {result.splits.map((split, i) => (
                   <Label key={i}>
@@ -635,36 +635,12 @@ export default function RecordActivity() {
             )}
             {a.status === "saved" && (
               <>
-                <View
+                <StoryCard
                   ref={card}
-                  collapsable={false}
-                  style={{
-                    backgroundColor: c.navy,
-                    aspectRatio: 9 / 16,
-                    padding: 22,
-                    justifyContent: "center",
-                    gap: 12,
-                  }}
-                >
-                  <Label
-                    style={{ color: c.lime, fontSize: 27, lineHeight: 34 }}
-                  >
-                    FunRun
-                  </Label>
-                  <Label
-                    style={{
-                      fontSize: 42,
-                      lineHeight: 54,
-                      fontVariant: ["tabular-nums"],
-                    }}
-                  >
-                    {(result.distance / 1000).toFixed(2)} km
-                  </Label>
-                  <Label>
-                    {clock(result.moving)} moving · {clock(result.pace)} /km
-                  </Label>
-                  {withRoute && <RouteInk lines={result.lines} />}
-                </View>
+                  mode={a.mode}
+                  result={result}
+                  withRoute={withRoute}
+                />
                 <View style={styles.row}>
                   <Label>Include exact route in card</Label>
                   <Switch

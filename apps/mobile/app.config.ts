@@ -1,5 +1,27 @@
 import type { ExpoConfig } from "expo/config";
+import {
+  AndroidConfig,
+  withStringsXml,
+  type ConfigPlugin,
+} from "expo/config-plugins";
 import brand from "../../packages/shared/brand.json";
+
+const withMapboxPublicToken: ConfigPlugin = (config) =>
+  withStringsXml(config, (config) => {
+    const token = process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN;
+    const name = "mapbox_access_token";
+    config.modResults = AndroidConfig.Strings.removeStringItem(
+      name,
+      config.modResults,
+    );
+    if (token && /^pk\.[\w.-]+$/.test(token)) {
+      config.modResults = AndroidConfig.Strings.setStringItem(
+        [{ $: { name, translatable: "false" }, _: token }],
+        config.modResults,
+      );
+    }
+    return config;
+  });
 
 const config: ExpoConfig = {
   name: brand.name,
@@ -8,6 +30,7 @@ const config: ExpoConfig = {
   version: "0.1.0",
   orientation: "portrait",
   userInterfaceStyle: "dark",
+  icon: "../../assets/branding/funrun-icon.png",
   plugins: [
     "expo-router",
     "expo-font",
@@ -29,7 +52,18 @@ const config: ExpoConfig = {
     ],
   ],
   ios: { supportsTablet: false, bundleIdentifier: "com.funrun.mobile" },
-  android: { package: "com.funrun.mobile", allowBackup: false },
-  web: { bundler: "metro", output: "single" },
+  android: {
+    package: "com.funrun.mobile",
+    allowBackup: false,
+    adaptiveIcon: {
+      foregroundImage: "../../assets/branding/funrun-adaptive-foreground.png",
+      backgroundColor: "#07111F",
+    },
+  },
+  web: {
+    bundler: "metro",
+    output: "single",
+    favicon: "../../assets/branding/funrun-favicon.png",
+  },
 };
-export default config;
+export default withMapboxPublicToken(config);
