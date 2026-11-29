@@ -83,3 +83,11 @@ No real authentication, GPS, production territories, earned XP, ownership valida
 - In progress. Hosted multiplayer and native overlay acceptance.
 - Blocked. Hosted verification requires applying the three Phase B migrations and enabling the deadline job. Parallel-session lock verification requires a disposable multi-connection PostgreSQL instance.
 - Planned. Apply migrations to staging, test two real profiles and scheduled expiry, then build and verify one integrated Android APK.
+
+## Task 007 final integration
+
+- Implemented. Fixed Metro resolution of the shared branding images and built the standalone ARM64 APK.
+- Tested. APK signature, Hermes, native Mapbox token, public configuration, launcher and branding resources, hosted RPC availability and anonymous denial, 29 mobile regressions, workspace TypeScript and local PostGIS.
+- In progress. Final physical Android acceptance.
+- Blocked. Android rejected the in-place update while the authorized phone was locked. Authenticated hosted multiplayer and Cron behavior still require staging acceptance.
+- Planned. Retry the existing APK with the phone unlocked, then verify cold launch, splash, native map, territory UI and signed-in gameplay.
