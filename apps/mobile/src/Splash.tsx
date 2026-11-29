@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import Animated, {
   cancelAnimation,
@@ -12,10 +12,14 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSession } from "./session";
-import { shieldArt, wordmarkArt } from "./BrandLogo";
+import {
+  shieldPath,
+  staticRunnerPath,
+  wordmarkLimePath,
+  wordmarkWhitePath,
+} from "./splash-art";
 import { colors } from "./theme";
 
-const stillShield = require("../../../assets/branding/funrun-splash-shield.png");
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const shieldWidth = 148;
 
@@ -71,11 +75,12 @@ export function Splash() {
       ]}
     >
       <View style={{ width: shieldWidth, aspectRatio: 494 / 523 }}>
-        <Image
-          source={staticPose ? shieldArt : stillShield}
-          style={{ width: "100%", height: "100%" }}
-          resizeMode="contain"
-        />
+        <Svg width="100%" height="100%" viewBox="0 0 494 523">
+          <Path d={shieldPath} fill={colors.lime} fillRule="evenodd" />
+          {staticPose && (
+            <Path d={staticRunnerPath} fill="white" fillRule="evenodd" />
+          )}
+        </Svg>
         {!staticPose && (
           <Animated.View
             style={[{ position: "absolute", left: -11, top: -25 }, runner]}
@@ -100,11 +105,15 @@ export function Splash() {
           </Animated.View>
         )}
       </View>
-      <Image
-        source={wordmarkArt}
-        style={{ width: 260, height: 44, marginTop: 5 }}
-        resizeMode="contain"
-      />
+      <Svg
+        width={260}
+        height={44}
+        style={{ marginTop: 5 }}
+        viewBox="0 0 917 155"
+      >
+        <Path d={wordmarkWhitePath} fill="white" fillRule="evenodd" />
+        <Path d={wordmarkLimePath} fill={colors.lime} fillRule="evenodd" />
+      </Svg>
     </View>
   );
 }

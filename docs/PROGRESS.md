@@ -88,6 +88,7 @@ No real authentication, GPS, production territories, earned XP, ownership valida
 
 - Implemented. Fixed Metro resolution of the shared branding images and built the standalone ARM64 APK.
 - Tested. APK signature, Hermes, native Mapbox token, public configuration, launcher and branding resources, hosted RPC availability and anonymous denial, 29 mobile regressions, workspace TypeScript and local PostGIS.
-- In progress. Final physical Android acceptance.
-- Blocked. Android rejected the in-place update while the authorized phone was locked. Authenticated hosted multiplayer and Cron behavior still require staging acceptance.
-- Planned. Retry the existing APK with the phone unlocked, then verify cold launch, splash, native map, territory UI and signed-in gameplay.
+- Tested on-device. Installed in place, cold-launched without Metro, rendered native Mapbox and loaded signed-in Arena. The fresh app crash buffer was clear.
+- In progress. Full visual verification of the corrected splash and final field regression.
+- Blocked. Hosted multiplayer writes and Cron execution still require two-profile acceptance.
+- Planned. Verify the splash on first run and exercise capture, attack, defense and deadline transfer with real activities.

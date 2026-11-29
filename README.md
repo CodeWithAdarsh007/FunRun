@@ -4,7 +4,7 @@
 
 The ARM64 release APK is available locally at `artifacts/final/FunRun.apk`. It includes the Hermes bundle, the branded launcher and splash assets, and the native Mapbox configuration. The app uses hosted Supabase and Mapbox. Free GPS recording and local activity history do not require a backend connection.
 
-Task 007 verified the APK signature and bundled public configuration. Supabase Auth and Mapbox responded successfully, and all six hosted gameplay RPCs denied anonymous execution. Workspace TypeScript, 29 focused mobile tests, and the local PostGIS regressions passed. The connected phone was locked when Android rejected the update, so cold launch and signed-in gameplay remain unverified on this build. [Final verification and device checklist](docs/TASK_007_FINAL_REPORT.md)
+Task 007 verified the APK signature and bundled public configuration. The APK installed in place and cold-launched on a physical Android phone without Metro. Native Mapbox rendered, and the signed-in Arena loaded its live empty state during device testing. Supabase Auth and Mapbox responded successfully, and all six hosted gameplay RPCs denied anonymous execution. Workspace TypeScript, 29 focused mobile tests, and the local PostGIS regressions passed. [Final verification and remaining checks](docs/TASK_007_FINAL_REPORT.md)
 
 ## Dynamic territory conquest
 
