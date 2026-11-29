@@ -92,3 +92,12 @@ No real authentication, GPS, production territories, earned XP, ownership valida
 - In progress. Full visual verification of the corrected splash and final field regression.
 - Blocked. Hosted multiplayer writes and Cron execution still require two-profile acceptance.
 - Planned. Verify the splash on first run and exercise capture, attack, defense and deadline transfer with real activities.
+
+## Task 008 consumer upgrade
+
+- Implemented. Home, six destinations, athlete profile, scoped local history, analytics, badges, territory receipt celebration, map styles, cancellable countdown, friends, inbox and settings.
+- Tested. Focused mobile regressions and the real SQL migration against disposable PostGIS.
+- Tested. Browser mobile-width flows and screenshots, signed ARM64 Android packaging, workspace TypeScript and affected lint.
+- In progress. Hosted and on-device acceptance.
+- Blocked. The hosted social RPCs require migration 008. A physical Android run requires an authorized connected device.
+- Planned. Apply migration 008 and verify two real profiles, then exercise native maps, recording and sharing on this build.
