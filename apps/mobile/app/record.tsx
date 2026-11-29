@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  Alert,
+  Modal,
+  Pressable,
   BackHandler,
   Platform,
   Switch,
@@ -11,13 +12,20 @@ import {
 } from "react-native";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, Label, Page, styles } from "../src/ui";
+import { Button, Heading, Label, Page, styles } from "../src/ui";
 import { colors as c } from "../src/theme";
 import RunningMap from "../src/maps/RunningMap";
 import { shareCard } from "../src/running/activity-share";
 import { RouteInk } from "../src/running/RouteInk";
 import { change, draft, history } from "../src/running/storage";
-import { collect, enable, locate, stop, running } from "../src/running/gps";
+import {
+  collect,
+  enable,
+  locate,
+  authorizedPosition,
+  stop,
+  running,
+} from "../src/running/gps";
 import {
   clock,
   save,
@@ -46,6 +54,26 @@ export default function RecordActivity() {
   const [busy, setBusy] = useState(false),
     [showMap, map] = useState(false),
     [loaded, setLoaded] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  useEffect(() => {
+    if (saved) return;
+    let live = true;
+    void authorizedPosition()
+      .then((fix) => {
+        if (live && fix) {
+          setPosition(fix);
+          setReady(
+            fix.accuracy !== null && fix.accuracy <= 40
+              ? "GPS ready"
+              : "Weak GPS · move outdoors",
+          );
+        }
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [saved]);
   const lock = useRef(false);
   const card = useRef<View>(null);
   const [withRoute, route] = useState(false);
@@ -125,7 +153,19 @@ export default function RecordActivity() {
     const value = Number(target);
     if (unit && (!Number.isFinite(value) || value <= 0))
       throw Error("Enter a positive goal or choose No goal.");
-    await enable(background);
+    const recent =
+      position?.accuracy != null &&
+      position.accuracy <= 40 &&
+      Math.abs(Date.now() - position.timestamp) <= 30_000;
+    const fix = recent ? position : await locate();
+    setPosition(fix);
+    if (
+      fix.accuracy === null ||
+      !Number.isFinite(fix.accuracy) ||
+      fix.accuracy > 40
+    )
+      throw Error("Wait for a GPS fix within 40 m before starting.");
+    if (background) await enable(true);
     const session = await change(
       (existing) =>
         existing ??
@@ -151,25 +191,66 @@ export default function RecordActivity() {
   };
   const transition = (action: (d: Activity) => Activity | null) =>
     change((d) => (d && a?.id === d.id ? action(d) : d));
-  const discard = () =>
-    Alert.alert(
-      "Discard this activity?",
-      "This removes the current recording.",
-      [
-        { text: "Keep", style: "cancel" },
-        {
-          text: "Discard",
-          style: "destructive",
-          onPress: () =>
-            void perform(async () => {
-              await stop();
-              await transition(() => null);
-              set(null);
-              exit();
-            }),
-        },
-      ],
-    );
+  const discard = () => setConfirm(true);
+  const deleteDraft = () =>
+    void perform(async () => {
+      await stop();
+      await transition(() => null);
+      setConfirm(false);
+      set(null);
+      exit();
+    });
+  const dialog = (
+    <Modal
+      visible={confirm}
+      transparent
+      animationType="none"
+      onRequestClose={() => {
+        if (!busy) setConfirm(false);
+      }}
+    >
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: "#000A",
+          padding: 24,
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
+        <View
+          accessibilityViewIsModal
+          accessibilityRole="alert"
+          style={{
+            backgroundColor: c.navy,
+            padding: 24,
+            width: "100%",
+            maxWidth: 420,
+            borderRadius: 20,
+          }}
+        >
+          <Heading>Discard this activity?</Heading>
+          <Label>Your current recording will be permanently deleted.</Label>
+          {!!error && (
+            <Label accessibilityLiveRegion="polite" style={{ color: c.coral }}>
+              {error}
+            </Label>
+          )}
+          <Button
+            secondary
+            label="Keep activity"
+            disabled={busy}
+            onPress={() => setConfirm(false)}
+          />
+          <Button
+            label="Discard activity"
+            loading={busy}
+            onPress={deleteDraft}
+          />
+        </View>
+      </View>
+    </Modal>
+  );
   const result = a ? statistics(a) : null;
   useEffect(() => {
     if (
@@ -185,7 +266,167 @@ export default function RecordActivity() {
   }, [a?.status]);
   const active = a?.status === "recording" || a?.status === "paused";
   const summary = a?.status === "finishing" || a?.status === "saved";
-  const age = Date.now() - (a?.segments.at(-1)?.points.at(-1)?.timestamp ?? 0);
+  const currentFix = a?.segments.at(-1)?.points.at(-1);
+  const quality = !currentFix
+    ? "Waiting for first activity sample"
+    : Date.now() - currentFix.timestamp > 15000
+      ? "Last usable fix · check signal"
+      : "GPS fix · " + Math.round(currentFix.accuracy ?? 0) + " m";
+  const toggle = () =>
+    void perform(async () => {
+      if (!a) return;
+      if (a.status === "recording") {
+        set(await transition((d) => pause(d, Date.now())));
+        await stop();
+      } else {
+        await enable(a.background);
+        await stop();
+        set(await transition((d) => resume(d, Date.now())));
+        try {
+          await collect(a.id, a.background, () => setError("GPS interrupted."));
+        } catch {
+          set(await transition((d) => pause(d, Date.now())));
+          throw Error("Could not resume GPS.");
+        }
+      }
+    });
+  const end = () =>
+    void perform(async () => {
+      set(await transition((d) => finish(d, Date.now())));
+      await stop();
+    });
+  if (active && a && result)
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: c.ink }}>
+        <Stack.Screen options={{ gestureEnabled: false }} />
+        <View
+          style={{
+            flex: 1,
+            paddingHorizontal: 24,
+            paddingVertical: 16,
+            justifyContent: "space-between",
+            gap: 10,
+          }}
+        >
+          <View
+            style={{
+              flexDirection: "row",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: 8,
+            }}
+          >
+            <View style={{ flex: 1 }}>
+              <Label
+                style={{ color: a.status === "paused" ? c.secondary : c.lime }}
+              >
+                {a.status === "paused" ? "Paused" : "Recording"} · Outdoor{" "}
+                {a.mode.toLowerCase()}
+              </Label>
+              <Label style={{ fontSize: 13, color: c.secondary }}>
+                {a.status === "paused" ? "GPS paused" : quality}
+              </Label>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => map(!showMap)}
+              style={{
+                minHeight: 48,
+                justifyContent: "center",
+                paddingHorizontal: 8,
+              }}
+            >
+              <Label>{showMap ? "Show statistics" : "Show map"}</Label>
+            </Pressable>
+          </View>
+          {!!error && (
+            <Label accessibilityLiveRegion="polite" style={{ color: c.coral }}>
+              {error}
+            </Label>
+          )}
+          {showMap ? (
+            <View style={{ flex: 1, minHeight: 120 }}>
+              <RunningMap lines={result.lines} position={currentFix} />
+            </View>
+          ) : (
+            <View style={{ flex: 1, justifyContent: "center", gap: 12 }}>
+              <Label
+                style={{
+                  ...styles.metric,
+                  fontSize: 72,
+                  lineHeight: 84,
+                  color: c.ice,
+                }}
+              >
+                {(result.distance / 1000).toFixed(2)}{" "}
+                <Label style={{ fontSize: 21 }}>km</Label>
+              </Label>
+              <Label>
+                {clock(result.elapsed)} elapsed · {clock(result.moving)} moving
+              </Label>
+              <Label>{clock(result.pace)} /km average</Label>
+              {a.goal && (
+                <Label style={{ color: c.secondary }}>
+                  Goal:{" "}
+                  {a.goal.unit === "km"
+                    ? (result.distance / 1000).toFixed(2)
+                    : Math.floor(result.moving / 60)}{" "}
+                  / {a.goal.value} {a.goal.unit}
+                </Label>
+              )}
+            </View>
+          )}
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-around",
+              gap: 12,
+            }}
+          >
+            <Pressable
+              accessibilityRole="button"
+              disabled={busy}
+              onPress={discard}
+              style={{ minHeight: 48, justifyContent: "center" }}
+            >
+              <Label style={{ color: c.secondary }}>Discard activity</Label>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              disabled={busy}
+              onPress={toggle}
+              style={({ pressed }) => ({
+                width: 92,
+                height: 92,
+                borderRadius: 46,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: c.lime,
+                opacity: pressed || busy ? 0.7 : 1,
+              })}
+            >
+              <Label style={{ color: c.ink, fontWeight: "700" }}>
+                {a.status === "paused" ? "Resume" : "Pause"}
+              </Label>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              disabled={busy}
+              onPress={end}
+              style={{
+                minHeight: 48,
+                justifyContent: "center",
+                paddingHorizontal: 10,
+              }}
+            >
+              <Label>Finish</Label>
+            </Pressable>
+          </View>
+        </View>
+        {dialog}
+      </SafeAreaView>
+    );
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.ink }}>
       <Stack.Screen options={{ gestureEnabled: !active }} />
@@ -227,12 +468,17 @@ export default function RecordActivity() {
                 />
               ))}
             </View>
-            <Label>{ready}. Location records your route on this device.</Label>
+            <Label>
+              {busy ? "Acquiring location…" : ready}
+              {!busy && position?.accuracy != null
+                ? " · " + Math.round(position.accuracy) + " m accuracy"
+                : ""}
+              . Location records your route on this device.
+            </Label>
             <Button
               secondary
               label="Check GPS"
               loading={busy}
-              disabled={Platform.OS === "web"}
               onPress={() =>
                 void perform(async () => {
                   const fix = await locate();
@@ -256,14 +502,16 @@ export default function RecordActivity() {
                 }
               />
             )}
-            <View style={styles.row}>
-              <Label>Screen-off recording</Label>
-              <Switch
-                accessibilityLabel="Screen-off recording"
-                value={background}
-                onValueChange={setBackground}
-              />
-            </View>
+            {Platform.OS !== "web" && (
+              <View style={styles.row}>
+                <Label>Screen-off recording</Label>
+                <Switch
+                  accessibilityLabel="Screen-off recording"
+                  value={background}
+                  onValueChange={setBackground}
+                />
+              </View>
+            )}
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
               {([null, "km", "min"] as const).map((v) => (
                 <Button
@@ -298,26 +546,16 @@ export default function RecordActivity() {
             )}
             <Button
               loading={busy}
-              disabled={Platform.OS === "web"}
               label={mode === "Run" ? "Start Run" : "Start Walk"}
               onPress={() => void perform(begin)}
             />
             {Platform.OS === "web" && (
-              <Label>Use a native development build to record.</Label>
+              <Label>Keep this tab open and visible while recording.</Label>
             )}
           </>
         )}
         {a && result && (
           <>
-            {active && (
-              <Label>
-                {a.status === "paused"
-                  ? "GPS paused"
-                  : age > 15000
-                    ? "Acquiring GPS or weak signal"
-                    : "GPS recording"}
-              </Label>
-            )}
             <Label style={styles.metric}>
               {(result.distance / 1000).toFixed(2)} km
             </Label>
@@ -330,25 +568,9 @@ export default function RecordActivity() {
                 ? " · " + Math.round(result.gain) + " m gain"
                 : ""}
             </Label>
-            {active && a.goal && (
-              <Label>
-                Goal:{" "}
-                {a.goal.unit === "km"
-                  ? (result.distance / 1000).toFixed(2)
-                  : Math.floor(result.moving / 60)}{" "}
-                / {a.goal.value} {a.goal.unit}
-              </Label>
-            )}
-            {active && (
-              <Button
-                secondary
-                label={showMap ? "Show statistics" : "Show map"}
-                onPress={() => map(!showMap)}
-              />
-            )}
-            {(summary || showMap) && (
+            {summary && (
               <View style={{ height: 220 }}>
-                <RunningMap lines={result.lines} historical={summary} />
+                <RunningMap lines={result.lines} historical />
               </View>
             )}
             {summary && (
@@ -363,45 +585,6 @@ export default function RecordActivity() {
                 {!result.splits.length && (
                   <Label>No full-kilometer splits</Label>
                 )}
-              </>
-            )}
-            {active && (
-              <>
-                <Button
-                  loading={busy}
-                  label={a.status === "paused" ? "Resume" : "Pause"}
-                  onPress={() =>
-                    void perform(async () => {
-                      if (a.status === "recording") {
-                        set(await transition((d) => pause(d, Date.now())));
-                        await stop();
-                      } else {
-                        await enable(a.background);
-                        await stop();
-                        set(await transition((d) => resume(d, Date.now())));
-                        try {
-                          await collect(a.id, a.background, () =>
-                            setError("GPS interrupted."),
-                          );
-                        } catch {
-                          set(await transition((d) => pause(d, Date.now())));
-                          throw Error("Could not resume GPS.");
-                        }
-                      }
-                    })
-                  }
-                />
-                <Button
-                  secondary
-                  disabled={busy}
-                  label="Finish"
-                  onPress={() =>
-                    void perform(async () => {
-                      set(await transition((d) => finish(d, Date.now())));
-                      await stop();
-                    })
-                  }
-                />
               </>
             )}
             {a.status === "finishing" && (
@@ -506,6 +689,7 @@ export default function RecordActivity() {
         )}
         {!active && <Button secondary label="Back to GO" onPress={exit} />}
       </Page>
+      {dialog}
     </SafeAreaView>
   );
 }

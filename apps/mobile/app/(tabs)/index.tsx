@@ -1,6 +1,6 @@
-import React, { useRef, useState, useEffect } from "react";
+import React, { useRef, useState, useEffect, useCallback } from "react";
 import { BackHandler, Platform, View } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import BottomSheet, { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { useReducedMotion } from "react-native-reanimated";
 import { Button, Label } from "../../src/ui";
@@ -12,12 +12,26 @@ import { demoTerritories, closedTerritory } from "../../src/demo/fixtures";
 import { useGame } from "../../src/demo/context";
 import { Guide } from "../../src/Guide";
 import RunningMap from "../../src/maps/RunningMap";
-import { locate } from "../../src/running/gps";
+import { locate, authorizedPosition } from "../../src/running/gps";
 import type { Sample } from "../../src/running/model";
 export default function Explore() {
   const { demo, setDemo, first } = useSession();
   const [position, setPosition] = useState<Sample>();
   const [locationError, setLocationError] = useState("");
+  useFocusEffect(
+    useCallback(() => {
+      if (demo) return;
+      let live = true;
+      void authorizedPosition()
+        .then((value) => {
+          if (live && value) setPosition(value);
+        })
+        .catch(() => {});
+      return () => {
+        live = false;
+      };
+    }, [demo]),
+  );
   const [selected, setSelected] = useState<string>();
   const sheet = useRef<BottomSheet>(null);
   const [s] = useGame();
@@ -45,7 +59,7 @@ export default function Explore() {
         </View>
         <View style={{ paddingHorizontal: 16 }}>
           {!!locationError && <Label>{locationError}</Label>}
-          {Platform.OS !== "web" && (
+          {!demo && (
             <Button
               secondary
               label="Show my location"

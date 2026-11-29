@@ -1,5 +1,6 @@
 import {
   addSamples,
+  clock,
   finish,
   meters,
   pause,
@@ -107,4 +108,10 @@ test("interpolates kilometer splits without fabricating altitude", () => {
   expect(s.splits).toHaveLength(1);
   expect(s.splits[0]).toBeCloseTo(359.73, 1);
   expect(s.gain).toBeNull();
+});
+
+test("unavailable activity time is safe ASCII", () => {
+  for (const value of [null, NaN, Infinity, -1])
+    expect(clock(value)).toBe("--");
+  expect(clock(63)).toBe("1:03");
 });

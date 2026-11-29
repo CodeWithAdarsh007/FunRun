@@ -4,6 +4,9 @@ export async function enable(_background = false) {
     "Location recording requires the Android or iOS development build.",
   );
 }
+export async function authorizedPosition(): Promise<Sample | undefined> {
+  return undefined;
+}
 export async function locate(): Promise<Sample> {
   await enable();
   throw Error("Location unavailable");

@@ -1,5 +1,6 @@
 import React from "react";
 import { Switch, View } from "react-native";
+import { useAuth } from "../../src/auth";
 import { router } from "expo-router";
 import { Button, Label, Page, styles } from "../../src/ui";
 import { demoAllowed, useSession } from "../../src/session";
@@ -8,6 +9,7 @@ import { colors as c } from "../../src/theme";
 import { useGame } from "../../src/demo/context";
 import { demoTerritories } from "../../src/demo/fixtures";
 export default function You() {
+  const { session } = useAuth();
   const [s] = useGame();
   const { demo, setDemo, haptics, setHaptics } = useSession();
   return (
@@ -58,7 +60,9 @@ export default function You() {
       <Label style={styles.muted}>
         {demo
           ? "Local practice profile"
-          : "You are browsing without an account. Sign-in arrives with the authentication milestone."}
+          : session
+            ? "Signed in. Your activities remain on this device."
+            : "Sign in to set up your FunRun profile."}
       </Label>
       <View style={styles.row}>
         <Label style={{ flex: 1 }}>Haptic feedback</Label>
@@ -86,8 +90,8 @@ export default function You() {
       {!demo && (
         <Button
           secondary
-          label="Account access"
-          onPress={() => router.push("/flow/login")}
+          label={session ? "Manage profile" : "Account access"}
+          onPress={() => router.push("/account")}
         />
       )}
       <Button

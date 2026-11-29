@@ -10,6 +10,7 @@ import { useFonts } from "expo-font";
 import { SpaceGrotesk_700Bold } from "@expo-google-fonts/space-grotesk/700Bold";
 import { Manrope_500Medium } from "@expo-google-fonts/manrope/500Medium";
 import { Manrope_700Bold } from "@expo-google-fonts/manrope/700Bold";
+import { AuthProvider } from "../src/auth";
 import { SessionProvider } from "../src/session";
 import { colors } from "../src/theme";
 import { Splash } from "../src/Splash";
@@ -34,17 +35,19 @@ export default function Root() {
         ]}
       >
         <SafeAreaProvider>
-          <SessionProvider>
-            <StatusBar style="light" />
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor: colors.ink },
-                animation: "none",
-              }}
-            />
-            <Splash />
-          </SessionProvider>
+          <AuthProvider>
+            <SessionProvider>
+              <StatusBar style="light" />
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: colors.ink },
+                  animation: "none",
+                }}
+              />
+              <Splash />
+            </SessionProvider>
+          </AuthProvider>
         </SafeAreaProvider>
       </View>
     </GestureHandlerRootView>

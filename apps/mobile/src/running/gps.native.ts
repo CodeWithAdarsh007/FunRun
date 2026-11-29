@@ -42,6 +42,15 @@ export async function enable(background = false) {
       "Screen-off access was declined. You can still use foreground recording.",
     );
 }
+export async function authorizedPosition() {
+  const p = await Location.getForegroundPermissionsAsync();
+  if (!p.granted || !(await Location.hasServicesEnabledAsync()))
+    return undefined;
+  const fix = await Location.getCurrentPositionAsync({
+    accuracy: Location.Accuracy.Balanced,
+  });
+  return samples([fix])[0];
+}
 export async function locate() {
   await enable();
   const f = await Location.getCurrentPositionAsync({

@@ -46,3 +46,7 @@ Resolve npm advisories through a coordinated compatible Expo/Router upgrade and 
 ## Task 002 verification
 
 17 mobile tests and six API tests passed. The reducer tests cover interrupted countdown, pause/resume, insufficient distance, review, coverage rejection, upload error, duplicate submission, claim, attack, defense, expiry and reset. The browser walkthrough captures 18 screens and three phone viewports. Expo Doctor passed 20/20. TypeScript, ESLint, API compilation and Android/iOS/web exports passed. See TASK_002_REPORT.md for audit and device limits.
+
+## Task 004.2 verification
+
+TypeScript, ESLint, API compilation, 32 mobile tests and six API tests passed. Expo Doctor passed 20/20. Chrome loaded the live Mapbox style and tiles while browser geolocation used injected coordinates. Keeping a draft preserved recording. Confirming discard removed active, paused, finished-but-unsaved and recovered drafts while preserving saved history. Subsequent GPS callbacks did not recreate deleted drafts. Account browser tests used fixtures to cover onboarding and permission grant and skip paths. Hosted probes covered reachability and anonymous RLS denial. See TASK_004_2_REPORT.md for evidence and remaining acceptance steps.

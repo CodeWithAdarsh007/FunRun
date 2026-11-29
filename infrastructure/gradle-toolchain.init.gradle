@@ -1,0 +1,9 @@
+// React Native 0.83's included build requests Foojay 0.5.0, which references
+// the JVM vendor constant removed in Gradle 9. Keep the override scoped to it.
+beforeSettings { settings ->
+    settings.pluginManagement.resolutionStrategy.eachPlugin {
+        if (requested.id.id == "org.gradle.toolchains.foojay-resolver-convention" && requested.version == "0.5.0") {
+            useVersion("1.0.0")
+        }
+    }
+}

@@ -47,3 +47,11 @@ No real authentication, GPS, production territories, earned XP, ownership valida
 - In progress: native acceptance and accessibility review.
 - Blocked: release dependency remediation and physical device evidence.
 - Planned: native geographic map and reviewed pilot boundaries for Task 003; authenticated GPS validation follows.
+
+## Task 004.2 update
+
+- Implemented. Session-aware Welcome and account onboarding, real Supabase integration, browser foreground GPS, cross-platform discard confirmation, and a redesigned active recorder.
+- Tested. Chrome loaded live Mapbox tiles using injected browser coordinates. The walkthrough verified GPS readiness, recording, pause and resume, local history, and discard from all four draft states. Account fixtures exercised registration, profile setup and both permission paths. Hosted probes verified connectivity and anonymous profile denial.
+- In progress. Physical-device and successful hosted account acceptance.
+- Blocked. Hosted signup verification requires an inbox the owner controls. Android runtime acceptance requires an authorized ARM64 device. The dependency audit still reports 16 advisories.
+- Planned. Verify the authenticated profile row, retained session and native map and GPS on a device before external submission.

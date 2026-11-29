@@ -172,8 +172,8 @@ export function statistics(a: Activity, now = Date.now()) {
   };
 }
 export const clock = (time: number | null) =>
-  time === null
-    ? "â€”"
+  time === null || !Number.isFinite(time) || time < 0
+    ? "--"
     : Math.floor(time / 60) +
       ":" +
       String(Math.floor(time % 60)).padStart(2, "0");

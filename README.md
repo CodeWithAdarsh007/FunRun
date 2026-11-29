@@ -192,3 +192,11 @@ npm run test:visual
 ```
 
 Screenshots are written to ignored `artifacts/`. This is browser-based phone viewport testing, not native Android/iOS verification. Stop Metro before running `npm ci` on Windows because loaded native libraries can be locked.
+
+## Task 004 accounts and maps
+
+The existing mobile environment supplies the public Supabase URL and publishable key and the public Mapbox token. Account access lives under You, and land on Explore to see real Mapbox tiles in a native development client or a WebGL-enabled browser. To enable hosted profile saving, run the migration in the FunRun project SQL Editor. See [Task 004 service integration](docs/TASK_004_REPORT.md).
+
+## Task 004.1 browser recording
+
+On localhost or HTTPS, use **GO → Set up a run or walk → Check GPS → Start Run**. Keep the tab visible during the activity. You can pause, resume and save a run or walk without a goal. Browser activities stay in IndexedDB on that browser and origin. Account onboarding offers separate location and notification choices. [Verification and Android build instructions](docs/TASK_004_1_REPORT.md)

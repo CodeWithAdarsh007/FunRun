@@ -1,0 +1,70 @@
+import type { Activity } from "./model";
+
+let connection: Promise<IDBDatabase> | undefined;
+function database() {
+  return (connection ??= new Promise<IDBDatabase>((resolve, reject) => {
+    if (!globalThis.indexedDB) {
+      reject(Error("Browser storage is unavailable."));
+      return;
+    }
+    const request = indexedDB.open("funrun-private-activities", 1);
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore("activities");
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () =>
+      reject(Error("Could not open browser activity storage."));
+  }).catch((error) => {
+    connection = undefined;
+    throw error;
+  }));
+}
+async function read<T>(
+  query: (store: IDBObjectStore) => IDBRequest<T>,
+): Promise<T> {
+  const db = await database();
+  return new Promise((resolve, reject) => {
+    const req = query(
+      db.transaction("activities", "readonly").objectStore("activities"),
+    );
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(Error("Could not read browser activities."));
+  });
+}
+export async function draft(): Promise<Activity | null> {
+  return (await read((store) => store.get("draft"))) ?? null;
+}
+export async function history(): Promise<Activity[]> {
+  const rows: Activity[] = await read((store) => store.getAll());
+  return rows
+    .filter((row) => row.status === "saved")
+    .sort((a, b) => b.started - a.started);
+}
+export async function change(
+  update: (a: Activity | null) => Activity | null,
+): Promise<Activity | null> {
+  const db = await database();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("activities", "readwrite");
+    const store = tx.objectStore("activities");
+    const request = store.get("draft");
+    let result: Activity | null = null;
+    tx.oncomplete = () => resolve(result);
+    tx.onabort = () =>
+      reject(Error("Could not update browser activity storage."));
+    request.onsuccess = () => {
+      try {
+        const existing: Activity | null = request.result ?? null;
+        result = update(existing);
+        if (result === existing) return;
+        if (result?.status === "saved") {
+          store.put(result, "saved:" + result.id);
+          store.delete("draft");
+        } else if (result) store.put(result, "draft");
+        else store.delete("draft");
+      } catch {
+        tx.abort();
+      }
+    };
+  });
+}

@@ -1,5 +1,5 @@
 import React from "react";
-import { router, usePathname } from "expo-router";
+import { Redirect, router, usePathname } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Page, Label } from "../../src/ui";
 import { screens } from "../../src/routes";
@@ -76,41 +76,18 @@ export default function Flow() {
         </Page>
       </SafeAreaView>
     );
-  if (screen === "login" || screen === "registration")
+  if (
+    screen === "login" ||
+    screen === "registration" ||
+    screen === "profile-setup"
+  )
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.ink }}>
-        <Page
-          eyebrow="ACCOUNT"
-          title={screen === "login" ? "Sign in" : "Create an account"}
-        >
-          <Label>
-            Account access opens with the authentication service. You can
-            explore without entering credentials.
-          </Label>
-          <Button
-            disabled
-            label={
-              screen === "login"
-                ? "Sign-in unavailable"
-                : "Registration unavailable"
-            }
-            onPress={() => {}}
-          />
-          <Button
-            secondary
-            label={screen === "login" ? "View registration" : "View sign-in"}
-            onPress={() =>
-              router.replace(
-                screen === "login" ? "/flow/registration" : "/flow/login",
-              )
-            }
-          />
-          <Button
-            label="Return to Explore"
-            onPress={() => router.replace("/(tabs)")}
-          />
-        </Page>
-      </SafeAreaView>
+      <Redirect
+        href={{
+          pathname: "/account",
+          params: { register: String(screen === "registration") },
+        }}
+      />
     );
   const item = screens[screen as keyof typeof screens];
   return (

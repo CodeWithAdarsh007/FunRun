@@ -14,6 +14,7 @@ const config: ExpoConfig = {
     "@rnmapbox/maps",
     "expo-sqlite",
     "expo-sharing",
+    "expo-notifications",
     [
       "expo-location",
       {
