@@ -1,12 +1,12 @@
 import * as Location from "expo-location";
 import * as Tasks from "expo-task-manager";
-import { addSamples } from "./model";
+import { addSamples, readyFix, type Sample } from "./model";
 import { change } from "./storage";
 const task = "funrun-record-gps-v1";
 const options = {
-  accuracy: Location.Accuracy.High,
-  timeInterval: 2000,
-  distanceInterval: 3,
+  accuracy: Location.Accuracy.BestForNavigation,
+  timeInterval: 1000,
+  distanceInterval: 0,
 };
 let watcher: Location.LocationSubscription | undefined;
 const samples = (fixes: Location.LocationObject[]) =>
@@ -51,12 +51,67 @@ export async function authorizedPosition() {
   });
   return samples([fix])[0];
 }
-export async function locate() {
+export async function locate(): Promise<Sample> {
   await enable();
-  const f = await Location.getCurrentPositionAsync({
-    accuracy: Location.Accuracy.High,
+  const requested = Date.now();
+  return new Promise((resolve, reject) => {
+    let subscription: Location.LocationSubscription | undefined;
+    let best: Sample | undefined;
+    let done = false;
+    const complete = (fix?: Sample) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timeout);
+      subscription?.remove();
+      if (fix) resolve(fix);
+      else
+        reject(
+          Error("Could not get a fresh GPS fix. Move outdoors and try again."),
+        );
+    };
+    const timeout = setTimeout(() => complete(best), 10_000);
+    void Location.watchPositionAsync(
+      options,
+      (location) => {
+        if (location.timestamp < requested || location.mocked) return;
+        const [fix] = samples([location]);
+        if (!best || (fix.accuracy ?? Infinity) <= (best.accuracy ?? Infinity))
+          best = fix;
+        if (readyFix(fix)) complete(fix);
+      },
+      () => complete(best),
+    ).then(
+      (watch) => {
+        if (done) watch.remove();
+        else subscription = watch;
+      },
+      () => complete(best),
+    );
   });
-  return samples([f])[0];
+}
+export async function finalPosition(
+  cutoff: number,
+): Promise<Sample | undefined> {
+  return new Promise((resolve) => {
+    const complete = (fix?: Sample) => {
+      clearTimeout(timer);
+      resolve(fix);
+    };
+    const timer = setTimeout(complete, 1000);
+    void Location.getLastKnownPositionAsync({
+      maxAge: 3000,
+      requiredAccuracy: 30,
+    }).then(
+      (fix) => {
+        complete(
+          fix && fix.timestamp <= cutoff && fix.timestamp >= cutoff - 3000
+            ? samples([fix])[0]
+            : undefined,
+        );
+      },
+      () => complete(),
+    );
+  });
 }
 export async function running(background: boolean) {
   return background ? Location.hasStartedLocationUpdatesAsync(task) : !!watcher;
@@ -75,6 +130,8 @@ export async function collect(
   if (background) {
     await Location.startLocationUpdatesAsync(task, {
       ...options,
+      deferredUpdatesDistance: 0,
+      deferredUpdatesInterval: 0,
       showsBackgroundLocationIndicator: true,
       pausesUpdatesAutomatically: false,
       activityType: Location.ActivityType.Fitness,

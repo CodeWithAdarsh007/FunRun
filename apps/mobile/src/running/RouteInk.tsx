@@ -2,8 +2,9 @@ import React from "react";
 import Svg, { Polyline } from "react-native-svg";
 import type { Sample } from "./model";
 export function RouteInk({ lines }: { lines: Sample[][] }) {
-  const points = lines.flat();
-  if (points.length < 2) return null;
+  const paths = lines.filter((line) => line.length > 1);
+  const points = paths.flat();
+  if (!points.length) return null;
   const origin = points[0],
     scale = Math.cos((origin.latitude * Math.PI) / 180);
   const xy = (p: Sample) => [
@@ -28,7 +29,7 @@ export function RouteInk({ lines }: { lines: Sample[][] }) {
       viewBox="0 0 200 180"
       accessibilityLabel="Recorded route outline"
     >
-      {lines.map((line, i) => (
+      {paths.map((line, i) => (
         <Polyline
           key={i}
           points={line

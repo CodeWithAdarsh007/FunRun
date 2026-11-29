@@ -53,6 +53,12 @@ export async function stop() {
 export async function running(_background: boolean) {
   return watcher !== undefined;
 }
+export async function finalPosition(
+  _cutoff: number,
+): Promise<Sample | undefined> {
+  // The browser watcher delivers fixes directly and has no cached-fix API.
+  return undefined;
+}
 export async function collect(
   id: string,
   background: boolean,

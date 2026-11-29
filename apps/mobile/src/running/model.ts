@@ -14,6 +14,8 @@ export interface Segment {
   start: number;
   end?: number;
   points: Sample[];
+  rawSamples?: Sample[];
+  gaps?: number[];
 }
 export interface Activity {
   id: string;
@@ -37,7 +39,7 @@ export const started = (
   id: String(now),
   mode,
   started: now,
-  segments: [{ start: now, points: [] }],
+  segments: [{ start: now, points: [], rawSamples: [], gaps: [] }],
   status: "recording",
   background,
   goal,
@@ -49,7 +51,18 @@ export function pause(a: Activity, now: number): Activity {
     ...a,
     status: "paused",
     segments: a.segments.map((s, i) =>
-      i === a.segments.length - 1 ? { ...s, end: now } : s,
+      i === a.segments.length - 1
+        ? s.rawSamples
+          ? selectPoints(
+              { ...s, end: now },
+              s.rawSamples.filter((p) => p.timestamp <= now),
+            )
+          : {
+              ...s,
+              end: now,
+              points: s.points.filter((p) => p.timestamp <= now),
+            }
+        : s,
     ),
   };
 }
@@ -58,7 +71,15 @@ export const resume = (a: Activity, now: number): Activity =>
     ? {
         ...a,
         status: "recording",
-        segments: [...a.segments, { start: now, points: [] }],
+        segments: [
+          ...a.segments,
+          {
+            start: Math.max(now, (a.segments.at(-1)?.end ?? now - 1) + 1),
+            points: [],
+            rawSamples: [],
+            gaps: [],
+          },
+        ],
       }
     : a;
 export const finish = (a: Activity, now: number): Activity => ({
@@ -75,44 +96,91 @@ export function meters(a: Sample, b: Sample) {
       Math.sin(((b.longitude - a.longitude) * rad) / 2) ** 2;
   return 12742000 * Math.asin(Math.sqrt(Math.min(1, h)));
 }
-export function addSamples(a: Activity, batch: Sample[]): Activity {
-  if (a.status !== "recording") return a;
-  const segment = a.segments[a.segments.length - 1];
-  const points = [...segment.points];
-  for (const p of [...batch].sort((x, y) => x.timestamp - y.timestamp)) {
-    if (
-      ![p.latitude, p.longitude, p.timestamp].every(Number.isFinite) ||
-      Math.abs(p.latitude) > 90 ||
-      Math.abs(p.longitude) > 180 ||
-      p.mocked ||
-      p.timestamp < segment.start ||
-      p.accuracy === null ||
-      !Number.isFinite(p.accuracy) ||
-      p.accuracy < 0 ||
-      p.accuracy > 40
-    )
-      continue;
-    const previous = points[points.length - 1];
-    if (previous) {
-      const seconds = (p.timestamp - previous.timestamp) / 1000;
-      if (seconds <= 0) continue;
-      const distance = meters(previous, p);
-      if (
-        seconds <= 30 &&
-        (distance <
-          Math.max(
-            3,
-            Math.min(12, (p.accuracy + (previous.accuracy ?? 0)) / 2),
-          ) ||
-          distance / seconds > 12)
-      )
-        continue;
+export const readinessAccuracy = 20;
+export const readinessAge = 5_000;
+const gapInterval = 10_000;
+
+function hasCoordinates(p: Sample) {
+  return (
+    [p.latitude, p.longitude, p.timestamp].every(Number.isFinite) &&
+    Math.abs(p.latitude) <= 90 &&
+    Math.abs(p.longitude) <= 180
+  );
+}
+
+function usable(p: Sample, limit: number): p is Sample & { accuracy: number } {
+  return (
+    hasCoordinates(p) &&
+    !p.mocked &&
+    p.accuracy !== null &&
+    Number.isFinite(p.accuracy) &&
+    p.accuracy >= 0 &&
+    p.accuracy <= limit
+  );
+}
+
+export function readyFix(p: Sample | undefined, now = Date.now()): p is Sample {
+  return (
+    !!p &&
+    usable(p, readinessAccuracy) &&
+    p.timestamp <= now &&
+    now - p.timestamp <= readinessAge
+  );
+}
+
+function selectPoints(segment: Segment, rawSamples: Sample[]): Segment {
+  const points: Sample[] = [];
+  const gaps: number[] = [];
+  let signal: Sample | undefined;
+  for (const p of rawSamples) {
+    if (!usable(p, 30)) continue;
+    const previous = points.at(-1);
+    if (previous && signal && p.timestamp - signal.timestamp <= gapInterval) {
+      const d = meters(previous, p);
+      const seconds = (p.timestamp - signal.timestamp) / 1000;
+      if (d > Math.max(5, 12 * seconds)) continue;
+      signal = p;
+      // Keep slow turns while damping stationary jitter in noisier fixes.
+      const deadband = Math.max(
+        2,
+        Math.min(5, Math.max(p.accuracy, previous.accuracy ?? 0) / 4),
+      );
+      if (d < deadband) continue;
+    } else if (previous) {
+      gaps.push(p.timestamp);
     }
+    signal = p;
     points.push(p);
   }
-  return points.length === segment.points.length
-    ? a
-    : { ...a, segments: [...a.segments.slice(0, -1), { ...segment, points }] };
+  return { ...segment, points, rawSamples, gaps };
+}
+
+export function addSamples(a: Activity, batch: Sample[]): Activity {
+  if (a.status !== "recording" && a.status !== "paused") return a;
+  const fixes = batch.filter(hasCoordinates);
+  let changed = false;
+  const segments = a.segments.map((segment) => {
+    const samples = fixes.filter(
+      (p) =>
+        p.timestamp >= segment.start &&
+        (segment.end === undefined || p.timestamp <= segment.end),
+    );
+    if (!samples.length) return segment;
+    const raw = new Map(
+      (segment.rawSamples ?? segment.points).map((p) => [p.timestamp, p]),
+    );
+    for (const p of samples) {
+      if (!raw.has(p.timestamp)) raw.set(p.timestamp, p);
+    }
+    if (raw.size === (segment.rawSamples ?? segment.points).length)
+      return segment;
+    changed = true;
+    return selectPoints(
+      segment,
+      [...raw.values()].sort((x, y) => x.timestamp - y.timestamp),
+    );
+  });
+  return changed ? { ...a, segments } : a;
 }
 export function statistics(a: Activity, now = Date.now()) {
   let distance = 0,
@@ -124,14 +192,19 @@ export function statistics(a: Activity, now = Date.now()) {
   const splits: number[] = [],
     lines: Sample[][] = [];
   for (const segment of a.segments) {
+    const gaps = segment.gaps && new Set(segment.gaps);
     let last: Sample | undefined,
-      line: Sample[] = [];
+      line: Sample[] = [],
+      paceDistance = 0,
+      paceSeconds = 0;
     for (const p of segment.points) {
       const seconds = last ? (p.timestamp - last.timestamp) / 1000 : 0;
-      if (!last || seconds > 30) {
+      if (!last || (gaps ? gaps.has(p.timestamp) : seconds > 30)) {
         line = [];
         lines.push(line);
         currentPace = null;
+        paceDistance = 0;
+        paceSeconds = 0;
       } else {
         const d = meters(last, p);
         while ((splits.length + 1) * 1000 <= distance + d && d > 0) {
@@ -142,7 +215,13 @@ export function statistics(a: Activity, now = Date.now()) {
         }
         distance += d;
         moving += seconds;
-        if (d >= 10) currentPace = (seconds * 1000) / d;
+        paceDistance += d;
+        paceSeconds += seconds;
+        if (paceDistance >= 10) {
+          currentPace = (paceSeconds * 1000) / paceDistance;
+          paceDistance = 0;
+          paceSeconds = 0;
+        }
         if (
           last.altitude !== null &&
           p.altitude !== null &&

@@ -22,12 +22,17 @@ import {
   collect,
   enable,
   locate,
+  finalPosition,
   authorizedPosition,
   stop,
   running,
 } from "../src/running/gps";
 import {
   clock,
+  addSamples,
+  readyFix,
+  readinessAccuracy,
+  readinessAge,
   save,
   finish,
   pause,
@@ -62,11 +67,7 @@ export default function RecordActivity() {
       .then((fix) => {
         if (live && fix) {
           setPosition(fix);
-          setReady(
-            fix.accuracy !== null && fix.accuracy <= 40
-              ? "GPS ready"
-              : "Weak GPS · move outdoors",
-          );
+          setReady(readyFix(fix) ? "GPS ready" : "Weak GPS · move outdoors");
         }
       })
       .catch(() => {});
@@ -74,6 +75,14 @@ export default function RecordActivity() {
       live = false;
     };
   }, [saved]);
+  useEffect(() => {
+    if (!position || ready !== "GPS ready") return;
+    const timer = setTimeout(
+      () => setReady("GPS fix expired · check again"),
+      Math.max(0, position.timestamp + readinessAge - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [position, ready]);
   const lock = useRef(false);
   const card = useRef<View>(null);
   const [withRoute, route] = useState(false);
@@ -153,29 +162,31 @@ export default function RecordActivity() {
     const value = Number(target);
     if (unit && (!Number.isFinite(value) || value <= 0))
       throw Error("Enter a positive goal or choose No goal.");
-    const recent =
-      position?.accuracy != null &&
-      position.accuracy <= 40 &&
-      Math.abs(Date.now() - position.timestamp) <= 30_000;
-    const fix = recent ? position : await locate();
-    setPosition(fix);
-    if (
-      fix.accuracy === null ||
-      !Number.isFinite(fix.accuracy) ||
-      fix.accuracy > 40
-    )
-      throw Error("Wait for a GPS fix within 40 m before starting.");
     if (background) await enable(true);
-    const session = await change(
-      (existing) =>
-        existing ??
-        started(
-          mode,
-          Date.now(),
-          background,
-          unit ? { unit, value } : undefined,
-        ),
-    );
+    const requested = Date.now();
+    // Native waits for a fix measured after Start. A recent web readiness
+    // fix can skip another browser request without becoming a route point.
+    const fix =
+      Platform.OS === "web" && readyFix(position, requested)
+        ? position
+        : await locate();
+    setPosition(fix);
+    if (!readyFix(fix)) {
+      setReady("Weak GPS · move outdoors");
+      throw Error(
+        `Wait for a fresh GPS fix within ${readinessAccuracy} m before starting.`,
+      );
+    }
+    const session = await change((existing) => {
+      if (existing) return existing;
+      const initial = started(
+        mode,
+        requested,
+        background,
+        unit ? { unit, value } : undefined,
+      );
+      return addSamples(initial, [fix]);
+    });
     if (!session) return;
     set(session);
     try {
@@ -292,7 +303,12 @@ export default function RecordActivity() {
     });
   const end = () =>
     void perform(async () => {
-      set(await transition((d) => finish(d, Date.now())));
+      const cutoff = Date.now();
+      const fix =
+        a?.status === "recording" ? await finalPosition(cutoff) : undefined;
+      set(
+        await transition((d) => finish(fix ? addSamples(d, [fix]) : d, cutoff)),
+      );
       await stop();
     });
   if (active && a && result)
@@ -484,9 +500,7 @@ export default function RecordActivity() {
                   const fix = await locate();
                   setPosition(fix);
                   setReady(
-                    fix.accuracy !== null && fix.accuracy <= 40
-                      ? "GPS ready"
-                      : "Weak GPS · move outdoors",
+                    readyFix(fix) ? "GPS ready" : "Weak GPS · move outdoors",
                   );
                 })
               }
@@ -570,7 +584,11 @@ export default function RecordActivity() {
             </Label>
             {summary && (
               <View style={{ height: 220 }}>
-                <RunningMap lines={result.lines} historical />
+                <RunningMap
+                  lines={result.lines.filter((line) => line.length > 1)}
+                  position={result.lines.at(-1)?.at(-1)}
+                  historical
+                />
               </View>
             )}
             {summary && (

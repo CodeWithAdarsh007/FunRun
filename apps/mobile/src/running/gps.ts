@@ -14,6 +14,11 @@ export async function locate(): Promise<Sample> {
 export async function running(_background: boolean) {
   return false;
 }
+export async function finalPosition(
+  _cutoff: number,
+): Promise<Sample | undefined> {
+  return undefined;
+}
 export async function stop() {}
 export async function collect(
   _id: string,

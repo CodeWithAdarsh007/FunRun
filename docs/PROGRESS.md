@@ -1,5 +1,13 @@
 # Progress
 
+## Task 005 Phase A
+
+- Implemented. Fresh GPS start checks, one-second native sampling requests, timestamped pause boundaries, bounded finish-time fix recovery, and separate drawable paths across gaps. Raw fixes within recording windows stay local.
+- Tested. Focused GPS regressions cover slow turns, reordered background batches, stationary jitter, weak or mocked fixes, pause boundaries and the measured endpoint.
+- In progress. Outdoor comparison awaits a Phase A APK build.
+- Blocked. The three-condition distance comparison cannot be verified on the previous APK.
+- Planned. Repeat the same outdoor loop with the screen on, the screen off and a pause, then compare the saved map and share-card routes.
+
 ## Task 003 running-first update
 
 **Implemented** for Task 003: untargeted native recorder, Mapbox configuration, foreground and opt-in background capture, local draft/history, route summary and private-by-default image sharing. **Tested:** synthetic sample filtering, browser setup and Android prebuild. **In progress:** native acceptance. **Blocked:** physical device QA and configured public map token. **Planned:** native QA, reviewed overlays, authenticated sync and optional game evaluation.

@@ -4,6 +4,7 @@ import {
   finish,
   meters,
   pause,
+  readyFix,
   resume,
   started,
   statistics,
@@ -64,7 +65,7 @@ test("pause ignores samples and resume starts a disconnected segment", () => {
   expect(r.distance).toBeCloseTo(22.239, 2);
   expect(r.moving).toBe(8);
 });
-test("filters stationary drift, duplicate timestamps, out-of-order points, jumps and invalid coordinates", () => {
+test("preserves valid raw fixes while excluding jitter, jumps and weak or mocked samples from the route", () => {
   const p = point(19, 5000);
   const s = addSamples(started("Walk", 1000, false), [p]);
   const r = addSamples(s, [
@@ -76,12 +77,83 @@ test("filters stationary drift, duplicate timestamps, out-of-order points, jumps
     point(19.0001, 13000, { accuracy: 90 }),
     point(19.0001, 15000, { mocked: true }),
   ]);
-  expect(r).toBe(s);
+  expect(r.segments[0].points).toEqual([point(19.0001, 4000), p]);
+  expect(r.segments[0].rawSamples?.map((fix) => fix.timestamp)).toEqual([
+    4000, 5000, 7000, 9000, 13000, 15000,
+  ]);
+});
+test("readiness requires a fresh, non-mocked and accurate fix", () => {
+  expect(readyFix(point(19, 4_000, { accuracy: 20 }), 9_000)).toBe(true);
+  expect(readyFix(point(19, 4_000), 9_001)).toBe(false);
+  expect(readyFix(point(19, 9_001), 9_000)).toBe(false);
+  expect(readyFix(point(19, 4_000, { accuracy: 21 }), 9_000)).toBe(false);
+  expect(readyFix(point(19, 4_000, { mocked: true }), 9_000)).toBe(false);
+});
+test("retains slow corners and the measured open finish across reordered batches", () => {
+  const fixes = [
+    point(19, 1000),
+    point(19.00004, 4000),
+    point(19.00004, 7000, { longitude: 73.00004 }),
+    point(19, 10000, { longitude: 73.00004 }),
+    point(19, 13000, { longitude: 73.00001 }),
+  ].map((p) => ({ ...p, accuracy: 12 }));
+  const initial = started("Walk", 1000, true);
+  const foreground = fixes.reduce((a, fix) => addSamples(a, [fix]), initial);
+  const background = addSamples(
+    addSamples(initial, fixes.slice(2)),
+    fixes.slice(0, 2),
+  );
+  expect(statistics(background).lines).toEqual([fixes]);
+  expect(statistics(background).distance).toBe(statistics(foreground).distance);
+  expect(statistics(background).distance).toBeLessThan(18);
+});
+test("late fixes are assigned by their measured timestamp and paused movement is excluded", () => {
+  const first = point(19, 1000);
+  const beforePause = point(19.0001, 4000);
+  const duringPause = point(19.01, 6500);
+  const afterResume = point(19.02, 9000);
+  const a = resume(
+    pause(addSamples(started("Walk", 1000, true), [first]), 5000),
+    8000,
+  );
+  const result = addSamples(a, [afterResume, duringPause, beforePause]);
+  expect(statistics(result).lines).toEqual([
+    [first, beforePause],
+    [afterResume],
+  ]);
+  expect(result.segments.flatMap((s) => s.rawSamples)).not.toContain(
+    duringPause,
+  );
+  expect(statistics(result).distance).toBeCloseTo(meters(first, beforePause));
+});
+test("finishing retains the measured endpoint and excludes in-flight fixes after the cutoff", () => {
+  const initial = point(19, 1000);
+  const final = point(19.0001, 4000);
+  const after = point(19.0002, 5000);
+  const done = finish(
+    addSamples(started("Walk", 1000, true), [initial, final, after]),
+    4500,
+  );
+  expect(done.segments[0].rawSamples).toEqual([initial, final]);
+  expect(statistics(done).lines).toEqual([[initial, final]]);
+  expect(statistics(done).distance).toBeCloseTo(meters(initial, final));
+});
+test("steady stationary fixes keep signal continuity without drawing jitter", () => {
+  const initial = point(19, 1000);
+  const idle = Array.from({ length: 12 }, (_, i) =>
+    point(19.000002, 4000 + i * 3000),
+  );
+  const moved = point(19.00004, 40000);
+  const result = statistics(
+    addSamples(started("Walk", 1000, false), [initial, ...idle, moved]),
+  );
+  expect(result.lines).toEqual([[initial, moved]]);
 });
 test("long gaps do not create a straight-line bridge or fabricate pace", () => {
   const a = addSamples(started("Run", 1000, false), [
     point(19, 1000),
-    point(19.1, 45000),
+    point(19.00005, 6000, { accuracy: 90 }),
+    point(19.0001, 12000),
   ]);
   const s = statistics(a);
   expect(s.lines).toHaveLength(2);
