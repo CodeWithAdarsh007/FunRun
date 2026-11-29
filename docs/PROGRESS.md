@@ -75,3 +75,11 @@ No real authentication, GPS, production territories, earned XP, ownership valida
 - Implemented. Supplied shield and wordmark on Welcome, account and brand headers, shield-only launcher icons and favicon, startup-bound runner animation, and a 9:16 story card using measured activity statistics. The existing route opt-in and native share sheet remain in place.
 - Tested. Focused mobile TypeScript and lint checks and Expo icon asset-path resolution.
 - Blocked. Native animation, scale positioning and actual shared PNG rendering await device QA on a future APK build.
+
+## Task 005 Phase B
+
+- Implemented. Measured trail and loop captures, transactional ownership, configurable attacks and single-activity defense, gameplay alerts, viewport overlays, leaderboard and isolated practice.
+- Tested. Executed the geometry and gameplay SQL against disposable PostgreSQL/PostGIS. Focused mobile tests and TypeScript cover GPS regressions, retry scoping and distance preview.
+- In progress. Hosted multiplayer and native overlay acceptance.
+- Blocked. Hosted verification requires applying the three Phase B migrations and enabling the deadline job. Parallel-session lock verification requires a disposable multi-connection PostgreSQL instance.
+- Planned. Apply migrations to staging, test two real profiles and scheduled expiry, then build and verify one integrated Android APK.

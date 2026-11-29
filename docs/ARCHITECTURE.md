@@ -1,5 +1,9 @@
 # Architecture
 
+## Task 005 Phase B
+
+The mobile client sends opted-in GPS evidence directly to authenticated Supabase RPCs. A private PostGIS schema owns spatial validation, ownership transactions, idempotent receipts, events and rankings. pg_cron runs defense reconciliation, which also runs on gameplay RPCs. Express remains an independent workspace service and is not in the standalone gameplay request path. [Migration and verification details](TASK_005_B_REPORT.md)
+
 ## Task 003 running-first update
 
 Real native GPS acquisition, SQLite persistence and metric derivation are separate from practice state. Mapbox and web unavailable adapters share a presentation boundary. Background fixes enter the same transaction queue as foreground fixes, with segment timestamp guards. Saved activities retain local sync status and do not trigger production game mutations.

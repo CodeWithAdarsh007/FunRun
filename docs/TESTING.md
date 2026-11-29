@@ -50,3 +50,7 @@ Resolve npm advisories through a coordinated compatible Expo/Router upgrade and 
 ## Task 004.2 verification
 
 TypeScript, ESLint, API compilation, 32 mobile tests and six API tests passed. Expo Doctor passed 20/20. Chrome loaded the live Mapbox style and tiles while browser geolocation used injected coordinates. Keeping a draft preserved recording. Confirming discard removed active, paused, finished-but-unsaved and recovered drafts while preserving saved history. Subsequent GPS callbacks did not recreate deleted drafts. Account browser tests used fixtures to cover onboarding and permission grant and skip paths. Hosted probes covered reachability and anonymous RLS denial. See TASK_004_2_REPORT.md for evidence and remaining acceptance steps.
+
+## Task 005 Phase B
+
+The actual PostGIS migrations and database assertions ran in a disposable embedded PostgreSQL instance. This checks real spatial operations, functions, transactions and authorization constraints in a single connection. The parallel-session harness and hosted Cron and Android surface still need a staging run. The focused mobile test paths and exact verification commands are in TASK_005_B_REPORT.md.

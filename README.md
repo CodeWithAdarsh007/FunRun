@@ -1,5 +1,9 @@
 # FunRun
 
+## Dynamic territory conquest
+
+Free outdoor running and walking still save locally. Signed-in players can opt into dynamic territory capture, set territory-specific attack challenges and defend within a server-timed window. The Phase B client uses authenticated Supabase functions and PostGIS. Apply the three incremental migrations and verify the Cron job before testing hosted gameplay. [Phase B verification and setup](docs/TASK_005_B_REPORT.md)
+
 ## Task 003 running-first update
 
 Task 003 makes FunRun a running-first GPS application. GO records any outdoor run or walk, saves locally and shows history under You. Goals and territory competition are optional. See [the native setup and verification report](docs/TASK_003_REPORT.md) and [current product direction](docs/PRODUCT_DIRECTION_V3.md). Earlier task sections below describe the historical foundation.
