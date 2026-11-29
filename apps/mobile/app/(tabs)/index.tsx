@@ -14,6 +14,13 @@ import { Guide } from "../../src/Guide";
 import RunningMap from "../../src/maps/RunningMap";
 import { locate, authorizedPosition } from "../../src/running/gps";
 import type { Sample } from "../../src/running/model";
+import type { TerritoryBounds } from "@funrun/shared";
+import {
+  ChallengeActions,
+  ChallengeEditor,
+  TerritoryDetails,
+  useViewportTerritories,
+} from "../../src/conquest/ui";
 export default function Explore() {
   const { demo, setDemo, first } = useSession();
   const [position, setPosition] = useState<Sample>();
@@ -33,6 +40,11 @@ export default function Explore() {
     }, [demo]),
   );
   const [selected, setSelected] = useState<string>();
+  const [bounds, setBounds] = useState<TerritoryBounds>();
+  const liveTerritories = useViewportTerritories(bounds);
+  const selectedTerritory = liveTerritories.items.find(
+    (t) => t.id === selected,
+  );
   const sheet = useRef<BottomSheet>(null);
   const [s] = useGame();
   const [expanded, setExpanded] = useState(false);
@@ -55,10 +67,19 @@ export default function Explore() {
     return (
       <View style={{ flex: 1, backgroundColor: c.ink }}>
         <View style={{ flex: 1 }}>
-          <RunningMap position={position} />
+          <RunningMap
+            position={position}
+            territories={liveTerritories.items}
+            onTerritory={setSelected}
+            onViewport={setBounds}
+          />
         </View>
         <View style={{ paddingHorizontal: 16 }}>
           {!!locationError && <Label>{locationError}</Label>}
+          {liveTerritories.error && <Label>Territories unavailable.</Label>}
+          {liveTerritories.needsZoom && (
+            <Label>Zoom in to see nearby territories.</Label>
+          )}
           {!demo && (
             <Button
               secondary
@@ -79,6 +100,34 @@ export default function Explore() {
             />
           )}
         </View>
+        {selectedTerritory && (
+          <BottomSheet
+            ref={sheet}
+            key={selectedTerritory.id}
+            snapPoints={["50%", "82%"]}
+            enableDynamicSizing={false}
+            enablePanDownToClose
+            onClose={() => setSelected(undefined)}
+            backgroundStyle={{ backgroundColor: c.navy }}
+            handleIndicatorStyle={{ backgroundColor: c.secondary }}
+          >
+            <BottomSheetScrollView
+              contentContainerStyle={{ padding: 16, gap: 8 }}
+            >
+              <TerritoryDetails territory={selectedTerritory} />
+              <ChallengeActions territory={selectedTerritory} />
+              <ChallengeEditor
+                key={selectedTerritory.name + selectedTerritory.targetM}
+                territory={selectedTerritory}
+              />
+              <Button
+                label="Close territory details"
+                secondary
+                onPress={() => setSelected(undefined)}
+              />
+            </BottomSheetScrollView>
+          </BottomSheet>
+        )}
       </View>
     );
   return (

@@ -3,11 +3,15 @@ import { View, Pressable } from "react-native";
 import { Label } from "../ui";
 import { indiaCenter, type MapProps } from "./running-map-types";
 import type { Camera } from "@rnmapbox/maps";
+import { territoryFeatures } from "../conquest/geometry";
 
 export default function RunningMap({
   lines = [],
   position,
   historical,
+  territories,
+  onTerritory,
+  onViewport,
 }: MapProps) {
   const token = process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN;
   const configured = !!token && /^pk\.[\w.-]+$/.test(token);
@@ -101,7 +105,8 @@ export default function RunningMap({
         )}
       </View>
     );
-  const { MapView, Camera, ShapeSource, LineLayer, CircleLayer } = sdk;
+  const { MapView, Camera, ShapeSource, FillLayer, LineLayer, CircleLayer } =
+    sdk;
   return (
     <View style={{ flex: 1 }}>
       <MapView
@@ -112,6 +117,17 @@ export default function RunningMap({
         logoEnabled
         scaleBarEnabled={ready}
         scaleBarPosition={{ top: 8, left: 8 }}
+        onMapIdle={
+          onViewport
+            ? ({ properties: { bounds } }) =>
+                onViewport([
+                  bounds.sw[0],
+                  bounds.sw[1],
+                  bounds.ne[0],
+                  bounds.ne[1],
+                ])
+            : undefined
+        }
         onDidFinishLoadingMap={() => setReady(true)}
         onMapLoadingError={() =>
           setError("Map tiles could not load. Check your connection and token.")
@@ -121,6 +137,29 @@ export default function RunningMap({
           ref={camera}
           defaultSettings={{ centerCoordinate: indiaCenter, zoomLevel: 4 }}
         />
+        {!!territories?.length && (
+          <ShapeSource
+            id="territories"
+            shape={territoryFeatures(territories)}
+            onPress={
+              onTerritory
+                ? ({ features }) => {
+                    const id: unknown = features[0]?.properties?.id;
+                    if (typeof id === "string") onTerritory(id);
+                  }
+                : undefined
+            }
+          >
+            <FillLayer
+              id="territory-fill"
+              style={{ fillColor: ["get", "color"], fillOpacity: 0.24 }}
+            />
+            <LineLayer
+              id="territory-outline"
+              style={{ lineColor: ["get", "color"], lineWidth: 2 }}
+            />
+          </ShapeSource>
+        )}
         <ShapeSource
           id={historical ? "history" : "route"}
           shape={{

@@ -4,15 +4,21 @@ import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { Label } from "../ui";
 import { indiaCenter, type MapProps } from "./running-map-types";
+import { territoryFeatures } from "../conquest/geometry";
 
 export default function RunningMap({
   lines = [],
   position,
   historical,
+  territories,
+  onViewport,
+  onTerritory,
 }: MapProps) {
   const token = process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN;
   const element = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
+  const callbacks = useRef({ onViewport, onTerritory });
+  callbacks.current = { onViewport, onTerritory };
   const focused = useRef(false);
   const [status, set] = useState<"loading" | "ready" | "error">("loading");
   const [attempt, retry] = useState(0);
@@ -41,7 +47,38 @@ export default function RunningMap({
       new mapboxgl.ScaleControl({ maxWidth: 80, unit: "metric" }),
       "bottom-left",
     );
+    const viewport = () => {
+      const bounds = instance.getBounds();
+      if (bounds)
+        callbacks.current.onViewport?.([
+          bounds.getWest(),
+          bounds.getSouth(),
+          bounds.getEast(),
+          bounds.getNorth(),
+        ]);
+    };
+    instance.on("moveend", viewport);
     instance.on("load", () => {
+      instance.addSource("territories", {
+        type: "geojson",
+        data: territoryFeatures([]),
+      });
+      instance.addLayer({
+        id: "territory-fill",
+        type: "fill",
+        source: "territories",
+        paint: { "fill-color": ["get", "color"], "fill-opacity": 0.24 },
+      });
+      instance.addLayer({
+        id: "territory-outline",
+        type: "line",
+        source: "territories",
+        paint: { "line-color": ["get", "color"], "line-width": 2 },
+      });
+      instance.on("click", "territory-fill", ({ features }) => {
+        const id: unknown = features?.[0]?.properties?.id;
+        if (typeof id === "string") callbacks.current.onTerritory?.(id);
+      });
       instance.addSource("run", {
         type: "geojson",
         data: { type: "MultiLineString", coordinates: [] },
@@ -53,6 +90,7 @@ export default function RunningMap({
         paint: { "line-color": "#087a71", "line-width": 4 },
       });
       set("ready");
+      viewport();
     });
     instance.on("error", () => {
       if (!instance.isStyleLoaded()) set("error");
@@ -69,6 +107,14 @@ export default function RunningMap({
       instance.remove();
     };
   }, [token, attempt]);
+  useEffect(() => {
+    if (status === "ready") {
+      (
+        map.current?.getSource("territories") as
+          mapboxgl.GeoJSONSource | undefined
+      )?.setData(territoryFeatures(territories ?? []));
+    }
+  }, [status, territories]);
   const last = position ?? lines.at(-1)?.at(-1);
   const focus = () => {
     if (historical && lines.some((l) => l.length > 1)) {

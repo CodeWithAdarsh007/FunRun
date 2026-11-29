@@ -1,15 +1,22 @@
 import React from "react";
 import { useAuth } from "../../src/auth";
-import { Redirect, Tabs } from "expo-router";
+import { Redirect, router, Tabs, usePathname } from "expo-router";
+import { Pressable } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Dock } from "../../src/Dock";
 import { colors } from "../../src/theme";
 import { Label } from "../../src/ui";
 import { useSession } from "../../src/session";
+import { useConquest } from "../../src/conquest/context";
 
 export default function TabLayout() {
   const { demo } = useSession();
   const { gate } = useAuth();
+  const path = usePathname();
+  const { home } = useConquest();
+  const defense = home?.challenges.find(
+    (item) => item.mine && item.state === "contested",
+  );
   if (gate === "loading")
     return (
       <SafeAreaView
@@ -41,6 +48,24 @@ export default function TabLayout() {
         >
           Practice mode · simulated
         </Label>
+      )}
+      {defense && path !== "/arena" && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.navigate("/(tabs)/arena")}
+          style={{
+            backgroundColor: colors.navy,
+            paddingHorizontal: 12,
+            paddingVertical: 6,
+          }}
+        >
+          <Label
+            accessibilityLiveRegion="polite"
+            style={{ color: colors.violet }}
+          >
+            Territory under attack · {defense.name}
+          </Label>
+        </Pressable>
       )}
       <Tabs
         tabBar={(props) => <Dock {...props} />}

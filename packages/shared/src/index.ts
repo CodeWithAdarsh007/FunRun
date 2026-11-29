@@ -32,3 +32,15 @@ export interface OwnershipConfirmed {
   activityId: string;
   confirmedAt: string;
 }
+
+export type {
+  CaptureKind,
+  ChallengeKind,
+  ChallengeTicket,
+  GameHome,
+  GameplayReceipt,
+  GameTerritory,
+  RecordingWindow,
+  TerritoryBounds,
+  TerritoryGeometry,
+} from "./conquest.js";

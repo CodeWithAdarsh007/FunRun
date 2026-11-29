@@ -3,6 +3,8 @@ set local search_path = pg_catalog, extensions;
 
 alter table funrun_game.submissions add column evidence_hash bytea not null;
 create unique index gameplay_evidence_once on funrun_game.submissions (actor, evidence_hash);
+create index gameplay_challenge_result on funrun_game.submissions (actor,challenge,received_at desc)
+  where challenge is not null;
 
 create function funrun_game.actor()
 returns uuid language plpgsql stable
@@ -59,7 +61,10 @@ as $$
     'id',t.id,'name',t.name,'ownerName',p.display_name,'mine',t.owner=caller,
     'areaM2',st_area(t.shape::geography),'basisM',t.basis_m,'targetM',t.target_m,
     'captureKind',t.capture_kind,'state',coalesce(c.state,'owned'),
-    'deadline',c.deadline,'defenseM',c.attack_inside_m,'myAttempt',coalesce(c.attacker=caller,false)
+    'deadline',c.deadline,'defenseM',c.attack_inside_m,'myAttempt',coalesce(c.attacker=caller,false),
+    'lastEligibleM',(select s.result->'eligibleM' from funrun_game.submissions s
+      where s.actor=caller and s.challenge=c.id and s.result?'eligibleM'
+      order by s.received_at desc limit 1)
   ) || case when include_shape then jsonb_build_object('geometry',st_asgeojson(t.shape,9)::jsonb) else '{}'::jsonb end
   from public.profiles p
   left join funrun_game.challenges c on c.territory=t.id and c.state in ('attempt','contested')

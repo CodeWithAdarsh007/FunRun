@@ -9,6 +9,7 @@ import { colors as c } from "../../src/theme";
 import { useGame } from "../../src/demo/context";
 import { distanceFor } from "../../src/demo/game";
 import RunningMap from "../../src/maps/RunningMap";
+import { CaptureSetting, ChallengeSetup } from "../../src/conquest/ui";
 export default function Go() {
   const { demo, pulse } = useSession();
   const { territory: id } = useLocalSearchParams<{ territory?: string }>();
@@ -34,8 +35,10 @@ export default function Go() {
         </View>
         <Label>
           Record a run or walk anywhere outdoors. Your route and activity stay
-          on this device.
+          on this device unless you opt into territory gameplay.
         </Label>
+        <CaptureSetting />
+        <ChallengeSetup />
         <Button
           label="Set up a run or walk"
           onPress={() => router.push("/record")}

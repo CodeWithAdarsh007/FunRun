@@ -8,10 +8,13 @@ import { colors as c } from "../../src/theme";
 
 import { useGame } from "../../src/demo/context";
 import { demoTerritories } from "../../src/demo/fixtures";
+import { useConquest } from "../../src/conquest/context";
+import { formatArea } from "../../src/conquest/geometry";
 export default function You() {
   const { session } = useAuth();
   const [s] = useGame();
   const { demo, setDemo, haptics, setHaptics } = useSession();
+  const { home } = useConquest();
   return (
     <Page eyebrow="YOU" title={demo ? "Practice runner" : "Your profile"}>
       {demo && (
@@ -61,9 +64,21 @@ export default function You() {
         {demo
           ? "Local practice profile"
           : session
-            ? "Signed in. Your activities remain on this device."
+            ? "Signed in. Your activities are saved on this device."
             : "Sign in to set up your FunRun profile."}
       </Label>
+      {home && (
+        <>
+          <Label>
+            {home.stats.count} territories · {formatArea(home.stats.areaM2)}{" "}
+            owned
+          </Label>
+          <Label>
+            {home.stats.attacks} successful attacks · {home.stats.defenses}{" "}
+            successful defenses
+          </Label>
+        </>
+      )}
       <View style={styles.row}>
         <Label style={{ flex: 1 }}>Haptic feedback</Label>
         <Switch

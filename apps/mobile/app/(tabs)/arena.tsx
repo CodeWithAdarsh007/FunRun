@@ -6,22 +6,109 @@ import { useSession } from "../../src/session";
 import { colors as c } from "../../src/theme";
 
 import { useGame } from "../../src/demo/context";
+import { useConquest } from "../../src/conquest/context";
+import {
+  ChallengeActions,
+  ChallengeEditor,
+  TerritoryDetails,
+} from "../../src/conquest/ui";
+import { formatArea } from "../../src/conquest/geometry";
+import { ConquestPractice } from "../../src/conquest/Practice";
 export default function Arena() {
   const [s] = useGame();
   const { demo } = useSession();
   const [tab, setTab] = useState<"incoming" | "outgoing">("incoming");
+  const game = useConquest();
+  const home = game.home;
+  const eventNames = {
+    claimed: "Territory captured",
+    challenge_set: "Challenge updated",
+    contested: "Defense window opened",
+    defended: "Defense succeeded",
+    transferred: "Ownership transferred",
+  };
   return (
     <Page eyebrow="ARENA" title="Your challenges">
       <Label style={styles.muted}>
         Challenges live here. Every result needs verified activity.
       </Label>
       {!demo ? (
-        <State
-          kind="empty"
-          detail="Battles will appear after authentication and the server battle engine are connected."
-        />
+        <>
+          {!game.actor && (
+            <State
+              kind="empty"
+              detail="Sign in to capture territory and join challenges."
+            />
+          )}
+          {game.actor && !home && (
+            <Label>{game.error ?? "Loading territories and challenges…"}</Label>
+          )}
+          {home && (
+            <>
+              {!!game.error && (
+                <Label>{game.error} Showing the last loaded results.</Label>
+              )}
+              <Label style={styles.subheading}>Active challenges</Label>
+              {!home.challenges.length && (
+                <Label>No active attacks or defenses.</Label>
+              )}
+              {home.challenges.map((territory) => (
+                <View key={territory.id} style={{ gap: 4 }}>
+                  <TerritoryDetails territory={territory} />
+                  <ChallengeActions territory={territory} />
+                </View>
+              ))}
+              <Label style={styles.subheading}>My territories</Label>
+              {!home.territories.length && (
+                <Label>Enable territory capture in GO to get started.</Label>
+              )}
+              {home.territories.map((territory) => (
+                <View key={territory.id}>
+                  <Label>
+                    {territory.name} · {formatArea(territory.areaM2)}
+                  </Label>
+                  <ChallengeEditor
+                    key={territory.name + territory.targetM}
+                    territory={territory}
+                  />
+                </View>
+              ))}
+              {!!home.events.length && (
+                <>
+                  <Label style={styles.subheading}>
+                    Recent conquest events
+                  </Label>
+                  {home.events.map((event) => (
+                    <Label key={event.id}>
+                      {eventNames[event.kind]} · {event.name}
+                    </Label>
+                  ))}
+                </>
+              )}
+              <Label style={styles.subheading}>Leaderboard</Label>
+              {!home.leaderboard.length && (
+                <Label>No captured territory yet.</Label>
+              )}
+              {!!home.leaderboard.length &&
+                !home.leaderboard.some((entry) => entry.mine) && (
+                  <Label>You are unranked.</Label>
+                )}
+              {home.leaderboard.map((entry) => (
+                <Label
+                  key={entry.rank}
+                  style={entry.mine ? { color: c.lime } : undefined}
+                >
+                  {entry.rank}. {entry.name}
+                  {entry.mine ? " (you)" : ""} · {entry.count} ·{" "}
+                  {formatArea(entry.areaM2)}
+                </Label>
+              ))}
+            </>
+          )}
+        </>
       ) : (
         <>
+          <ConquestPractice />
           <View style={{ flexDirection: "row", gap: 12 }}>
             <Button
               label="Incoming"

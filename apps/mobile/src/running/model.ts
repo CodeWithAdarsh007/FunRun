@@ -28,6 +28,7 @@ export interface Activity {
   name?: string;
   background: boolean;
   sync: "local";
+  gameplay?: Participation;
   metrics?: Omit<ReturnType<typeof statistics>, "lines">;
 }
 export const started = (
@@ -266,3 +267,4 @@ export function save(activity: Activity, name: string): Activity {
     metrics,
   };
 }
+import type { Participation } from "../conquest/submission";

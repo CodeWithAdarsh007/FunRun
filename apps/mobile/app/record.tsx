@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Modal,
   Pressable,
@@ -17,6 +17,13 @@ import { colors as c } from "../src/theme";
 import RunningMap from "../src/maps/RunningMap";
 import { shareCard } from "../src/running/activity-share";
 import { StoryCard } from "../src/running/StoryCard";
+import { useConquest } from "../src/conquest/context";
+import { CaptureSummary, ChallengeSetup } from "../src/conquest/ui";
+import {
+  formatDistance,
+  insidePreview,
+  type TerritoryOverlay,
+} from "../src/conquest/geometry";
 import { change, draft, history } from "../src/running/storage";
 import {
   collect,
@@ -46,6 +53,7 @@ import {
 } from "../src/running/model";
 
 export default function RecordActivity() {
+  const game = useConquest();
   const { saved } = useLocalSearchParams<{ saved?: string }>();
   const [a, set] = useState<Activity | null>(null),
     [mode, setMode] = useState<Mode>("Run"),
@@ -185,9 +193,16 @@ export default function RecordActivity() {
         background,
         unit ? { unit, value } : undefined,
       );
+      if (game.actor && (game.selected || game.enabled)) {
+        initial.gameplay = {
+          actor: game.actor,
+          challenge: game.selected?.ticket,
+        };
+      }
       return addSamples(initial, [fix]);
     });
     if (!session) return;
+    game.clearSelection();
     set(session);
     try {
       await collect(session.id, session.background, () =>
@@ -242,6 +257,11 @@ export default function RecordActivity() {
         >
           <Heading>Discard this activity?</Heading>
           <Label>Your current recording will be permanently deleted.</Label>
+          {a?.gameplay && a.status === "finishing" && (
+            <Label>
+              Any territory result already submitted remains with your account.
+            </Label>
+          )}
           {!!error && (
             <Label accessibilityLiveRegion="polite" style={{ color: c.coral }}>
               {error}
@@ -263,6 +283,29 @@ export default function RecordActivity() {
     </Modal>
   );
   const result = a ? statistics(a) : null;
+  const ticket = a?.gameplay?.challenge;
+  const overlay: TerritoryOverlay[] | undefined = ticket
+    ? [
+        {
+          id: ticket.id,
+          geometry: ticket.geometry,
+          state: ticket.kind === "defense" ? "contested" : "attempt",
+          mine: ticket.kind === "defense",
+        },
+      ]
+    : undefined;
+  const eligible = useMemo(
+    () =>
+      a && ticket
+        ? insidePreview(statistics(a).lines, ticket.geometry)
+        : undefined,
+    [a, ticket],
+  );
+  const receipt = a ? game.receipt(a) : undefined;
+  useEffect(() => {
+    if (a && (a.status === "finishing" || a.status === "saved"))
+      void game.submit(a);
+  }, [a, game.submit]);
   useEffect(() => {
     if (
       Platform.OS !== "android" ||
@@ -360,9 +403,19 @@ export default function RecordActivity() {
               {error}
             </Label>
           )}
+          {ticket && eligible !== undefined && (
+            <Label>
+              {ticket.name} · {formatDistance(eligible)} of{" "}
+              {formatDistance(ticket.targetM)} inside · GPS estimate
+            </Label>
+          )}
           {showMap ? (
             <View style={{ flex: 1, minHeight: 120 }}>
-              <RunningMap lines={result.lines} position={currentFix} />
+              <RunningMap
+                lines={result.lines}
+                position={currentFix}
+                territories={overlay}
+              />
             </View>
           ) : (
             <View style={{ flex: 1, justifyContent: "center", gap: 12 }}>
@@ -559,6 +612,7 @@ export default function RecordActivity() {
                 }}
               />
             )}
+            <ChallengeSetup />
             <Button
               loading={busy}
               label={mode === "Run" ? "Start Run" : "Start Walk"}
@@ -589,11 +643,19 @@ export default function RecordActivity() {
                   lines={result.lines.filter((line) => line.length > 1)}
                   position={result.lines.at(-1)?.at(-1)}
                   historical
+                  territories={
+                    receipt?.status === "claimed"
+                      ? [receipt.territory]
+                      : overlay
+                  }
                 />
               </View>
             )}
             {summary && (
               <>
+                {a.gameplay?.actor && a.gameplay.actor === game.actor && (
+                  <CaptureSummary receipt={receipt} />
+                )}
                 <Label>{new Date(a.started).toLocaleString()}</Label>
                 {result.splits.map((split, i) => (
                   <Label key={i}>
