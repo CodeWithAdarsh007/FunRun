@@ -1,69 +1,121 @@
-import React, { useCallback, useState } from "react";
-import { router, useFocusEffect } from "expo-router";
+import React, { useState } from "react";
+import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { history } from "../src/running/storage";
-import { clock, statistics, type Activity } from "../src/running/model";
 import { Button, Label, Page } from "../src/ui";
 import { colors } from "../src/theme";
+import { useFitness } from "../src/fitness/use-fitness";
+import { usePreferences } from "../src/fitness/preferences";
+import { ActivityRow, Field, Section, Tabs } from "../src/fitness/ui";
 
 export default function LocalHistory() {
-  const [items, set] = useState<Activity[] | null>(null),
-    [error, fail] = useState(false);
-  useFocusEffect(
-    useCallback(() => {
-      let live = true;
-      void history()
-        .then((rows) => {
-          if (live) {
-            set(rows);
-            fail(false);
-          }
-        })
-        .catch(() => {
-          if (live) fail(true);
-        });
-      return () => {
-        live = false;
-      };
-    }, []),
+  const { legacy } = useLocalSearchParams<{ legacy?: string }>();
+  const archive = legacy === "yes";
+  const { facts, loaded, error, owner } = useFitness(archive);
+  const {
+    prefs: { units },
+  } = usePreferences();
+  const [type, setType] = useState<"All" | "Run" | "Walk">("All");
+  const [sort, setSort] = useState<"Newest" | "Oldest" | "Distance">("Newest");
+  const [query, setQuery] = useState("");
+  const [limit, setLimit] = useState(15);
+  const filtered = facts.filter(
+    ({ a }) =>
+      (type === "All" || a.mode === type) &&
+      (a.name || "Outdoor " + a.mode.toLowerCase())
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
   );
+  if (sort === "Oldest") filtered.reverse();
+  if (sort === "Distance") filtered.sort((a, b) => b.m.distance - a.m.distance);
+  let group = "";
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.ink }}>
-      <Page eyebrow="ON THIS DEVICE" title="Activity history">
-        {error ? (
-          <Label>Could not load activities. Reopen history to retry.</Label>
-        ) : items === null ? (
-          <Label>Loading activities…</Label>
-        ) : !items.length ? (
-          <Label>Your saved runs and walks will appear here.</Label>
+      <Page title={archive ? "Device archive" : "Activity history"} compact>
+        {archive && (
+          <Label>
+            These older activities were saved before account ownership was
+            recorded. They stay separate from your profile and statistics.
+          </Label>
+        )}
+        {archive && owner !== null ? (
+          <Label>The device archive is available from the guest history.</Label>
         ) : (
-          items.map((a) => {
-            const s = statistics(a);
-            return (
-              <React.Fragment key={a.id}>
-                <Button
-                  secondary
-                  label={a.name ?? "Outdoor " + a.mode.toLowerCase()}
-                  onPress={() =>
-                    router.push({
-                      pathname: "/record",
-                      params: { saved: a.id },
-                    })
-                  }
-                />
-                <Label>
-                  {new Date(a.started).toLocaleDateString()} ·{" "}
-                  {(s.distance / 1000).toFixed(2)} km · {clock(s.elapsed)} ·{" "}
-                  {clock(s.pace)} /km
-                </Label>
-              </React.Fragment>
-            );
-          })
+          <>
+            <Field
+              placeholder="Search activities"
+              accessibilityLabel="Search activities"
+              value={query}
+              onChangeText={setQuery}
+            />
+            <Tabs
+              values={["All", "Run", "Walk"]}
+              value={type}
+              onChange={setType}
+            />
+            <Tabs
+              values={["Newest", "Oldest", "Distance"]}
+              value={sort}
+              onChange={setSort}
+            />
+            {error ? (
+              <Label>Could not load activities.</Label>
+            ) : !loaded ? (
+              <Label>Loading activities…</Label>
+            ) : !filtered.length ? (
+              <Label>
+                {facts.length
+                  ? "No activities match these filters."
+                  : "Your saved activities will appear here."}
+              </Label>
+            ) : (
+              filtered.slice(0, limit).map((item) => {
+                const month = new Date(item.a.started).toLocaleDateString(
+                  undefined,
+                  { month: "long", year: "numeric" },
+                );
+                const heading = sort !== "Distance" && month !== group;
+                group = month;
+                return heading ? (
+                  <Section key={item.a.id} title={month}>
+                    <ActivityRow item={item} units={units} archive={archive} />
+                  </Section>
+                ) : (
+                  <ActivityRow
+                    key={item.a.id}
+                    item={item}
+                    units={units}
+                    archive={archive}
+                  />
+                );
+              })
+            )}
+            {filtered.length > limit && (
+              <Button
+                label="Show more"
+                secondary
+                onPress={() => setLimit(limit + 15)}
+              />
+            )}
+            {!archive && owner === null && (
+              <Button
+                label="Open device archive"
+                secondary
+                onPress={() =>
+                  router.push({
+                    pathname: "/local-history",
+                    params: { legacy: "yes" },
+                  })
+                }
+              />
+            )}
+          </>
         )}
         <Button
+          label="Back"
           secondary
-          label="Back to You"
-          onPress={() => router.navigate("/(tabs)/you")}
+          onPress={() =>
+            router.canGoBack() ? router.back() : router.navigate("/(tabs)/you")
+          }
         />
       </Page>
     </SafeAreaView>

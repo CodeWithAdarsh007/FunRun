@@ -31,6 +31,37 @@ export async function history() {
   ).map((row) => JSON.parse(row.data) as Activity);
 }
 let queue: Promise<unknown> = Promise.resolve();
+export function writeSaved(
+  id: string,
+  update: (activity: Activity) => Activity | null,
+) {
+  const job = queue.then(async () => {
+    const d = await db();
+    await d.withExclusiveTransactionAsync(async (tx) => {
+      await tx.execAsync("PRAGMA busy_timeout=5000");
+      const row = await tx.getFirstAsync<{ data: string }>(
+        "SELECT data FROM activities WHERE id=? AND status='saved'",
+        id,
+      );
+      if (!row) throw Error("Activity is unavailable.");
+      const a = JSON.parse(row.data) as Activity;
+      const next = update(a);
+      if (next)
+        await tx.runAsync(
+          "UPDATE activities SET data=? WHERE id=? AND status='saved'",
+          JSON.stringify(next),
+          id,
+        );
+      else
+        await tx.runAsync(
+          "DELETE FROM activities WHERE id=? AND status='saved'",
+          id,
+        );
+    });
+  });
+  queue = job.catch(() => undefined);
+  return job;
+}
 export function change(update: (a: Activity | null) => Activity | null) {
   const write = queue.then(() => writeDraft(update));
   queue = write.catch(() => undefined);

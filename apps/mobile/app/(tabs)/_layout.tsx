@@ -76,6 +76,7 @@ export default function TabLayout() {
         }}
       >
         <Tabs.Screen name="index" />
+        <Tabs.Screen name="explore" />
         <Tabs.Screen name="arena" />
         <Tabs.Screen name="go" />
         <Tabs.Screen name="crew" />

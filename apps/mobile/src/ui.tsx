@@ -32,11 +32,13 @@ export function Page({
   eyebrow,
   title,
   header,
+  action,
   compact,
 }: React.PropsWithChildren<{
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   header?: React.ReactNode;
+  action?: React.ReactNode;
   compact?: boolean;
 }>) {
   return (
@@ -45,8 +47,21 @@ export function Page({
       contentContainerStyle={[styles.content, compact && { gap: 8 }]}
     >
       {header}
-      <Label style={styles.eyebrow}>{eyebrow}</Label>
-      <Heading>{title}</Heading>
+      {!!eyebrow && <Label style={styles.eyebrow}>{eyebrow}</Label>}
+      {action ? (
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
+          <Heading>{title}</Heading>
+          {action}
+        </View>
+      ) : (
+        <Heading>{title}</Heading>
+      )}
       {children}
     </ScrollView>
   );
@@ -111,7 +126,18 @@ export function Button({
     </Animated.View>
   );
 }
-export type IconName = "explore" | "arena" | "go" | "crew" | "you" | "arrow";
+export type IconName =
+  | "explore"
+  | "arena"
+  | "go"
+  | "crew"
+  | "you"
+  | "arrow"
+  | "home"
+  | "bell"
+  | "settings"
+  | "layers"
+  | "target";
 const paths: Record<IconName, string> = {
   explore: "M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16",
   arena: "M12 2l8 4v6c0 5-8 10-8 10S4 17 4 12V6zM8 12l3 3 5-6",
@@ -119,6 +145,13 @@ const paths: Record<IconName, string> = {
   crew: "M2 21v-3c0-4 10-4 10 0v3M14 15c4-2 8 0 8 3v3M17 3a4 4 0 0 1 0 8",
   you: "M4 21v-3c0-6 16-6 16 0v3",
   arrow: "M4 12h16M14 6l6 6-6 6",
+  home: "M3 11 12 3l9 8M5 10v11h5v-6h4v6h5V10",
+  bell: "M3 17h18l-2-3V9a7 7 0 0 0-14 0v5zM10 21h4",
+  settings:
+    "m10 2-.6 3-2 .9L4 5l-2 4 2.4 2v2L2 15l2 4 3.4-.9 2 .9.6 3h4l.6-3 2-.9 3.4.9 2-4-2.4-2v-2L22 9l-2-4-3.4.9-2-.9L14 2zM12 9a3 3 0 1 0 .01 0z",
+  layers: "m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5",
+  target:
+    "M12 3v3m0 12v3M3 12h3m12 0h3M19 12a7 7 0 1 1-14 0 7 7 0 0 1 14 0zM14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0z",
 };
 export function Icon({
   name,

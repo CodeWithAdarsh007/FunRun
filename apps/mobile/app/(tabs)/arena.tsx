@@ -28,7 +28,7 @@ export default function Arena() {
     transferred: "Ownership transferred",
   };
   return (
-    <Page eyebrow="ARENA" title="Your challenges">
+    <Page title="Arena" compact>
       <Label style={styles.muted}>
         Challenges live here. Every result needs verified activity.
       </Label>
@@ -59,6 +59,9 @@ export default function Arena() {
                 </View>
               ))}
               <Label style={styles.subheading}>My territories</Label>
+              <Label>
+                {home.stats.count} owned · {formatArea(home.stats.areaM2)}
+              </Label>
               {!home.territories.length && (
                 <Label>Enable territory capture in GO to get started.</Label>
               )}
@@ -162,7 +165,7 @@ export default function Arena() {
       <Button
         secondary
         label="Explore territories"
-        onPress={() => router.navigate("/(tabs)")}
+        onPress={() => router.navigate("/(tabs)/explore")}
       />
     </Page>
   );

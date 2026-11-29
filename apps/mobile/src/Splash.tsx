@@ -40,24 +40,41 @@ export function Splash() {
 
   const runner = useAnimatedStyle(() => {
     const t = progress.value;
+    const gait = t * Math.PI * 6;
     return {
       opacity: Math.min(1, t * 20, (1 - t) * 13),
       transform: [
         { translateX: (0.08 + 0.69 * t) * shieldWidth },
-        { translateY: (0.63 + 0.27 * (1 - t) ** 2) * shieldWidth },
+        {
+          translateY:
+            (0.63 + 0.27 * (1 - t) ** 2) * shieldWidth -
+            1.7 * Math.abs(Math.sin(gait)),
+        },
+        { scale: 1.04 - 0.22 * t },
       ],
     };
   });
   const limbs = useAnimatedProps(() => {
-    const cycle = progress.value * Math.PI * 2 * 6;
-    const swing = Math.sin(cycle);
-    const lead = Math.max(0, Math.cos(cycle));
-    const trail = Math.max(0, -Math.cos(cycle));
+    const cycle = progress.value * Math.PI * 6;
+    const stride = (phase: number) => {
+      const thigh = Math.sin(phase) * 0.86;
+      const calf = thigh - Math.max(0, Math.cos(phase)) * 1.5;
+      const kneeX = 11 + 5.5 * Math.sin(thigh),
+        kneeY = 16 + 5.5 * Math.cos(thigh);
+      return `M11 16 L${kneeX} ${kneeY} l${5.7 * Math.sin(calf)} ${5.7 * Math.cos(calf)}`;
+    };
+    const arm = (phase: number) => {
+      const upper = -Math.sin(phase) * 0.9 - 0.4;
+      const fore = upper + 1.48;
+      return `M13 9 l${4 * Math.sin(upper)} ${4 * Math.cos(upper)} l${4 * Math.sin(fore)} ${4 * Math.cos(fore)}`;
+    };
     return {
-      d: `M 13 9 L ${9 - 3 * swing} 12 L ${5 - 4 * swing} ${11 + 2 * swing}
-        M 13 9 L ${17 + 3 * swing} 13 L ${21 + 3 * swing} ${10 + 2 * swing}
-        M 11 16 L ${11 + 5 * swing} 21 L ${11 + 8 * swing} ${27 - 4 * lead}
-        M 11 16 L ${11 - 5 * swing} 21 L ${11 - 8 * swing} ${27 - 4 * trail}`,
+      d: [
+        stride(cycle),
+        stride(cycle + Math.PI),
+        arm(cycle),
+        arm(cycle + Math.PI),
+      ].join(" "),
     };
   });
 

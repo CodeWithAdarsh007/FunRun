@@ -5,6 +5,12 @@ export async function draft(): Promise<Activity | null> {
 export async function history(): Promise<Activity[]> {
   return [];
 }
+export async function writeSaved(
+  _id: string,
+  _update: (activity: Activity) => Activity | null,
+): Promise<void> {
+  throw Error("Activity storage is unavailable.");
+}
 export async function change(
   _update: (a: Activity | null) => Activity | null,
 ): Promise<Activity | null> {

@@ -9,9 +9,11 @@ import {
   View,
   Share,
   Linking,
+  AppState,
 } from "react-native";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Animated, { ZoomIn, ReduceMotion } from "react-native-reanimated";
 import { Button, Heading, Label, Page, styles } from "../src/ui";
 import { colors as c } from "../src/theme";
 import RunningMap from "../src/maps/RunningMap";
@@ -24,7 +26,21 @@ import {
   insidePreview,
   type TerritoryOverlay,
 } from "../src/conquest/geometry";
-import { change, draft, history } from "../src/running/storage";
+import { change, draft, history, writeSaved } from "../src/running/storage";
+import { useAuth } from "../src/auth";
+import { useSession } from "../src/session";
+import { usePreferences } from "../src/fitness/preferences";
+import {
+  activityOwner,
+  canReadActivity,
+  distanceLabel,
+  metersPerUnit,
+  paceLabel,
+} from "../src/fitness/model";
+import { runCountdown } from "../src/running/countdown";
+import { useSocial } from "../src/social/context";
+import { CaptureCelebration } from "../src/conquest/CaptureCelebration";
+import { Field } from "../src/fitness/ui";
 import {
   collect,
   enable,
@@ -54,10 +70,42 @@ import {
 
 export default function RecordActivity() {
   const game = useConquest();
-  const { saved } = useLocalSearchParams<{ saved?: string }>();
-  const [a, set] = useState<Activity | null>(null),
+  const social = useSocial();
+  const { session, loading } = useAuth();
+  const { pulse, reduced } = useSession();
+  const { prefs, ready: preferencesReady } = usePreferences();
+  const owner = session?.user.id ?? null;
+  const { saved, archive } = useLocalSearchParams<{
+    saved?: string;
+    archive?: string;
+  }>();
+  const fromArchive = archive === "yes";
+  const [stored, set] = useState<Activity | null>(null),
     [mode, setMode] = useState<Mode>("Run"),
-    [background, setBackground] = useState(false);
+    [backgroundChoice, setBackground] = useState<boolean>();
+  const background =
+    Platform.OS !== "web" && (backgroundChoice ?? prefs.background);
+  const a =
+    stored &&
+    !loading &&
+    (!saved || stored.id === saved) &&
+    (canReadActivity(stored, owner, fromArchive) ||
+      (!saved && owner === null && activityOwner(stored) === undefined))
+      ? stored
+      : null;
+  const [count, setCount] = useState<number | null>(null);
+  const [deleteSaved, setDeleteSaved] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const countdownController = useRef<AbortController>(null);
+  useEffect(() => {
+    const listener = AppState.addEventListener("change", (state) => {
+      if (state === "background") countdownController.current?.abort();
+    });
+    return () => {
+      listener.remove();
+      countdownController.current?.abort();
+    };
+  }, [owner]);
   const [unit, setUnit] = useState<Goal["unit"] | null>(null),
     [target, setTarget] = useState(""),
     [name, setName] = useState("");
@@ -95,10 +143,15 @@ export default function RecordActivity() {
   const card = useRef<View>(null);
   const [withRoute, route] = useState(false);
   useEffect(() => {
+    if (loading) return;
     let live = true;
+    setLoaded(false);
+    setError("");
     (async () => {
       if (saved) {
-        const item = (await history()).find((v) => v.id === saved);
+        const item = (await history()).find(
+          (v) => v.id === saved && canReadActivity(v, owner, fromArchive),
+        );
         if (live) {
           set(item ?? null);
           if (!item) setError("Activity was not found.");
@@ -107,6 +160,17 @@ export default function RecordActivity() {
       }
       const item = await draft();
       if (!live) return;
+      if (
+        item &&
+        !canReadActivity(item, owner) &&
+        !(owner === null && activityOwner(item) === undefined)
+      ) {
+        set(null);
+        setError(
+          "A recording from a different profile is still on this device. Switch profiles to continue it.",
+        );
+        return;
+      }
       // A relaunched foreground session has no live watcher. Do not count its interruption.
       if (item?.status === "recording" && !(await running(item.background))) {
         set(
@@ -131,7 +195,7 @@ export default function RecordActivity() {
     return () => {
       live = false;
     };
-  }, [saved]);
+  }, [saved, owner, fromArchive, loading]);
   useEffect(() => {
     if (a?.status !== "recording") return;
     let live = true;
@@ -170,49 +234,91 @@ export default function RecordActivity() {
     const value = Number(target);
     if (unit && (!Number.isFinite(value) || value <= 0))
       throw Error("Enter a positive goal or choose No goal.");
-    if (background) await enable(true);
-    const requested = Date.now();
-    // Native waits for a fix measured after Start. A recent web readiness
-    // fix can skip another browser request without becoming a route point.
-    const fix =
-      Platform.OS === "web" && readyFix(position, requested)
-        ? position
-        : await locate();
-    setPosition(fix);
-    if (!readyFix(fix)) {
-      setReady("Weak GPS · move outdoors");
-      throw Error(
-        `Wait for a fresh GPS fix within ${readinessAccuracy} m before starting.`,
-      );
-    }
-    const session = await change((existing) => {
-      if (existing) return existing;
-      const initial = started(
-        mode,
-        requested,
-        background,
-        unit ? { unit, value } : undefined,
-      );
-      if (game.actor && (game.selected || game.enabled)) {
-        initial.gameplay = {
-          actor: game.actor,
-          challenge: game.selected?.ticket,
-        };
-      }
-      return addSamples(initial, [fix]);
-    });
-    if (!session) return;
-    game.clearSelection();
-    set(session);
+    const controller = new AbortController();
+    countdownController.current = controller;
     try {
-      await collect(session.id, session.background, () =>
-        setError("GPS or local storage interrupted. Try pausing and resuming."),
+      if (background) await enable(true);
+      const warm = readyFix(position) ? position : await locate();
+      if (controller.signal.aborted) return;
+      setPosition(warm);
+      if (!readyFix(warm))
+        throw Error(
+          `Wait for a fresh GPS fix within ${readinessAccuracy} m before starting.`,
+        );
+      const proceed = await runCountdown(
+        prefs.countdown,
+        controller.signal,
+        (tick) => {
+          if (!controller.signal.aborted) {
+            setCount(tick);
+            pulse();
+          }
+        },
       );
-    } catch {
-      set(
-        await change((d) => (d?.id === session.id ? pause(d, Date.now()) : d)),
-      );
-      throw Error("GPS could not start. Check permissions and resume.");
+      if (!proceed || controller.signal.aborted) return;
+      const requested = Date.now();
+      const fix =
+        Platform.OS === "web" &&
+        prefs.countdown === 0 &&
+        readyFix(warm, requested)
+          ? warm
+          : await locate();
+      if (controller.signal.aborted) return;
+      setPosition(fix);
+      if (!readyFix(fix)) {
+        setReady("Weak GPS · move outdoors");
+        throw Error(
+          `Wait for a fresh GPS fix within ${readinessAccuracy} m before starting.`,
+        );
+      }
+      const session = await change((existing) => {
+        if (controller.signal.aborted) return existing;
+        if (existing)
+          throw Error("Finish the existing recording before starting another.");
+        const initial = started(
+          mode,
+          requested,
+          background,
+          unit
+            ? {
+                unit,
+                value:
+                  unit === "km"
+                    ? (value * metersPerUnit(prefs.units)) / 1000
+                    : value,
+              }
+            : undefined,
+        );
+        initial.owner = owner;
+        if (game.actor && (game.selected || game.enabled)) {
+          initial.gameplay = {
+            actor: game.actor,
+            challenge: game.selected?.ticket,
+          };
+        }
+        return addSamples(initial, [fix]);
+      });
+      if (!session) return;
+      setCount(null);
+      game.clearSelection();
+      set(session);
+      try {
+        await collect(session.id, session.background, () =>
+          setError(
+            "GPS or local storage interrupted. Try pausing and resuming.",
+          ),
+        );
+      } catch {
+        set(
+          await change((d) =>
+            d?.id === session.id ? pause(d, Date.now()) : d,
+          ),
+        );
+        throw Error("GPS could not start. Check permissions and resume.");
+      }
+    } finally {
+      countdownController.current = null;
+      setCount(null);
     }
   };
   const transition = (action: (d: Activity) => Activity | null) =>
@@ -354,6 +460,84 @@ export default function RecordActivity() {
       );
       await stop();
     });
+  const saveEdit = () =>
+    void perform(async () => {
+      if (!a || a.status !== "saved") return;
+      const updated = { ...a, name: name.trim() || undefined };
+      await writeSaved(a.id, (record) => {
+        if (!canReadActivity(record, owner, fromArchive))
+          throw Error("Activity is unavailable.");
+        return { ...record, name: updated.name };
+      });
+      set(updated);
+      setEditing(false);
+    });
+  const removeSaved = () =>
+    void perform(async () => {
+      if (!a || a.status !== "saved") return;
+      if (social.social?.sharedIds.includes(a.id))
+        throw Error("Remove the shared summary before deleting this activity.");
+      await writeSaved(a.id, (record) => {
+        if (!canReadActivity(record, owner, fromArchive))
+          throw Error("Activity is unavailable.");
+        return null;
+      });
+      setDeleteSaved(false);
+      router.dismissTo("/local-history");
+    });
+  if (count !== null && !active)
+    return (
+      <SafeAreaView
+        style={{
+          flex: 1,
+          backgroundColor: c.ink,
+          justifyContent: "center",
+          padding: 28,
+        }}
+      >
+        <Stack.Screen options={{ gestureEnabled: false }} />
+        <Modal
+          animationType="none"
+          transparent={false}
+          visible
+          onRequestClose={() => countdownController.current?.abort()}
+        >
+          <SafeAreaView
+            style={{
+              flex: 1,
+              backgroundColor: c.ink,
+              justifyContent: "center",
+              padding: 28,
+            }}
+          >
+            <Animated.View
+              key={count}
+              entering={ZoomIn.duration(180).reduceMotion(
+                reduced ? ReduceMotion.Always : ReduceMotion.System,
+              )}
+            >
+              <Label
+                accessibilityLiveRegion="polite"
+                style={{
+                  fontFamily: "SpaceGrotesk_700Bold",
+                  color: c.lime,
+                  textAlign: "center",
+                  fontSize: 110,
+                  lineHeight: 135,
+                }}
+              >
+                {count === 0 ? "GO!" : count}
+              </Label>
+            </Animated.View>
+            <Button
+              label="Cancel countdown"
+              secondary
+              onPress={() => countdownController.current?.abort()}
+            />
+          </SafeAreaView>
+        </Modal>
+      </SafeAreaView>
+    );
   if (active && a && result)
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: c.ink }}>
@@ -427,20 +611,29 @@ export default function RecordActivity() {
                   color: c.ice,
                 }}
               >
-                {(result.distance / 1000).toFixed(2)}{" "}
-                <Label style={{ fontSize: 21 }}>km</Label>
+                {(result.distance / metersPerUnit(prefs.units)).toFixed(2)}{" "}
+                <Label style={{ fontSize: 21 }}>{prefs.units}</Label>
               </Label>
               <Label>
                 {clock(result.elapsed)} elapsed · {clock(result.moving)} moving
               </Label>
-              <Label>{clock(result.pace)} /km average</Label>
+              <Label>{paceLabel(result.pace, prefs.units)} average</Label>
               {a.goal && (
                 <Label style={{ color: c.secondary }}>
                   Goal:{" "}
                   {a.goal.unit === "km"
-                    ? (result.distance / 1000).toFixed(2)
+                    ? (result.distance / metersPerUnit(prefs.units)).toFixed(2)
                     : Math.floor(result.moving / 60)}{" "}
-                  / {a.goal.value} {a.goal.unit}
+                  /{" "}
+                  {a.goal.unit === "km"
+                    ? Number(
+                        (
+                          (a.goal.value * 1000) /
+                          metersPerUnit(prefs.units)
+                        ).toFixed(2),
+                      )
+                    : a.goal.value}{" "}
+                  {a.goal.unit === "km" ? prefs.units : a.goal.unit}
                 </Label>
               )}
             </View>
@@ -599,7 +792,7 @@ export default function RecordActivity() {
             {unit && (
               <TextInput
                 accessibilityLabel="Goal value"
-                placeholder={unit}
+                placeholder={unit === "km" ? prefs.units : unit}
                 placeholderTextColor={c.secondary}
                 keyboardType="decimal-pad"
                 value={target}
@@ -615,6 +808,7 @@ export default function RecordActivity() {
             <ChallengeSetup />
             <Button
               loading={busy}
+              disabled={!preferencesReady || loading}
               label={mode === "Run" ? "Start Run" : "Start Walk"}
               onPress={() => void perform(begin)}
             />
@@ -626,10 +820,11 @@ export default function RecordActivity() {
         {a && result && (
           <>
             <Label style={styles.metric}>
-              {(result.distance / 1000).toFixed(2)} km
+              {distanceLabel(result.distance, prefs.units)}
             </Label>
             <Label>
-              {clock(result.moving)} moving · {clock(result.pace)} /km average
+              {clock(result.moving)} moving ·{" "}
+              {paceLabel(result.pace, prefs.units)} average
             </Label>
             <Label>
               {clock(result.elapsed)} elapsed
@@ -654,7 +849,16 @@ export default function RecordActivity() {
             {summary && (
               <>
                 {a.gameplay?.actor && a.gameplay.actor === game.actor && (
-                  <CaptureSummary receipt={receipt} />
+                  <>
+                    <CaptureCelebration
+                      actor={game.actor}
+                      activityId={a.id}
+                      receipt={receipt}
+                      distance={result.distance}
+                      units={prefs.units}
+                    />
+                    <CaptureSummary receipt={receipt} />
+                  </>
                 )}
                 <Label>{new Date(a.started).toLocaleString()}</Label>
                 {result.splits.map((split, i) => (
@@ -697,11 +901,41 @@ export default function RecordActivity() {
             )}
             {a.status === "saved" && (
               <>
+                {editing ? (
+                  <>
+                    <Field
+                      value={name}
+                      onChangeText={setName}
+                      accessibilityLabel="Activity name"
+                      maxLength={80}
+                    />
+                    <Button
+                      label="Save name"
+                      onPress={saveEdit}
+                      loading={busy}
+                    />
+                    <Button
+                      label="Cancel editing"
+                      secondary
+                      onPress={() => setEditing(false)}
+                    />
+                  </>
+                ) : (
+                  <Button
+                    label="Edit activity name"
+                    secondary
+                    onPress={() => {
+                      setName(a.name ?? "");
+                      setEditing(true);
+                    }}
+                  />
+                )}
                 <StoryCard
                   ref={card}
                   mode={a.mode}
                   result={result}
                   withRoute={withRoute}
+                  units={prefs.units}
                 />
                 <View style={styles.row}>
                   <Label>Include exact route in card</Label>
@@ -726,10 +960,42 @@ export default function RecordActivity() {
                   onPress={() =>
                     void perform(async () => {
                       await Share.share({
-                        message: `FunRun · ${a.mode}\n${(result.distance / 1000).toFixed(2)} km · ${clock(result.moving)} moving · ${clock(result.pace)} /km`,
+                        message: `FunRun · ${a.mode}\n${distanceLabel(result.distance, prefs.units)} · ${clock(result.moving)} moving · ${paceLabel(result.pace, prefs.units)}`,
                       });
                     })
                   }
+                />
+                {!fromArchive && social.social && (
+                  <>
+                    <Label>
+                      {social.social.sharedIds.includes(a.id)
+                        ? "Visible to friends · summary only"
+                        : "Only me"}
+                    </Label>
+                    <Button
+                      label={
+                        social.social.sharedIds.includes(a.id)
+                          ? "Remove friends’ access"
+                          : "Share summary with friends"
+                      }
+                      secondary
+                      disabled={busy}
+                      onPress={() =>
+                        void perform(async () => {
+                          await social.share(
+                            { a, m: result },
+                            !social.social?.sharedIds.includes(a.id),
+                          );
+                        })
+                      }
+                    />
+                  </>
+                )}
+                <Button
+                  label="Delete local activity"
+                  secondary
+                  disabled={busy}
+                  onPress={() => setDeleteSaved(true)}
                 />
               </>
             )}
@@ -743,9 +1009,49 @@ export default function RecordActivity() {
             )}
           </>
         )}
-        {!active && <Button secondary label="Back to GO" onPress={exit} />}
+        {!active && (
+          <Button
+            secondary
+            label={saved ? "Back" : "Back to GO"}
+            onPress={saved && router.canGoBack() ? () => router.back() : exit}
+          />
+        )}
       </Page>
       {dialog}
+      <Modal
+        transparent
+        visible={deleteSaved}
+        onRequestClose={() => setDeleteSaved(false)}
+      >
+        <View
+          style={{
+            flex: 1,
+            justifyContent: "center",
+            padding: 20,
+            backgroundColor: "rgba(0,0,0,.7)",
+          }}
+        >
+          <View style={{ backgroundColor: c.navy, padding: 18 }}>
+            <Heading>Delete local activity?</Heading>
+            <Label>
+              This removes the saved activity from this device. Confirmed
+              territory ownership is retained.
+            </Label>
+            {!!error && <Label>{error}</Label>}
+            <Button
+              label="Keep activity"
+              secondary
+              disabled={busy}
+              onPress={() => setDeleteSaved(false)}
+            />
+            <Button
+              label="Delete activity"
+              loading={busy}
+              onPress={removeSaved}
+            />
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }

@@ -26,7 +26,7 @@ export default function Welcome() {
         >
           <BrandLogo width={232} stacked />
           <Label style={{ fontSize: 18, lineHeight: 27, color: c.secondary }}>
-            Record any route. Save your runs and walks on this device.
+            Run Anywhere. Claim Your Ground. Defend What's Yours.
           </Label>
         </View>
         <View>

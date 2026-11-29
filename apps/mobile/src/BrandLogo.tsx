@@ -19,10 +19,12 @@ export function BrandLogo({
         source={lockupArt}
         accessibilityLabel={brand.name}
         resizeMode="contain"
-        style={{ width, maxWidth: "100%", aspectRatio: 917 / 699 }}
+        style={{ width, maxWidth: "100%", height: width * (699 / 917) }}
       />
     );
   }
+  const shieldWidth = width * 0.25;
+  const wordmarkWidth = width - shieldWidth - 6;
   return (
     <View
       accessible
@@ -33,12 +35,12 @@ export function BrandLogo({
       <Image
         source={shieldArt}
         resizeMode="contain"
-        style={{ width: width * 0.25, aspectRatio: 494 / 523 }}
+        style={{ width: shieldWidth, height: shieldWidth * (523 / 494) }}
       />
       <Image
         source={wordmarkArt}
         resizeMode="contain"
-        style={{ flex: 1, aspectRatio: 917 / 155 }}
+        style={{ width: wordmarkWidth, height: wordmarkWidth * (155 / 917) }}
       />
     </View>
   );

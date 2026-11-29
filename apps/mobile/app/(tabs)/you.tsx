@@ -1,134 +1,180 @@
-import React from "react";
-import { Switch, View } from "react-native";
-import { useAuth } from "../../src/auth";
+import React, { useState } from "react";
+import { View } from "react-native";
 import { router } from "expo-router";
-import { Button, Label, Page, styles } from "../../src/ui";
-import { demoAllowed, useSession } from "../../src/session";
-import { colors as c } from "../../src/theme";
-
-import { useGame } from "../../src/demo/context";
-import { demoTerritories } from "../../src/demo/fixtures";
+import { Button, Label, Page } from "../../src/ui";
+import { useSession } from "../../src/session";
 import { useConquest } from "../../src/conquest/context";
 import { formatArea } from "../../src/conquest/geometry";
+import { TerritoryDetails, ChallengeActions } from "../../src/conquest/ui";
+import { useFitness } from "../../src/fitness/use-fitness";
+import { usePreferences } from "../../src/fitness/preferences";
+import { useProfile } from "../../src/fitness/use-profile";
+import {
+  ActivityRow,
+  Avatar,
+  IconAction,
+  Metric,
+  Section,
+  Tabs,
+} from "../../src/fitness/ui";
+import { Analytics } from "../../src/fitness/Analytics";
+import { distanceLabel, totals } from "../../src/fitness/model";
+import { clock } from "../../src/running/model";
+import { useAchievements, Badge } from "../../src/fitness/achievements";
+import { useSocial } from "../../src/social/context";
+
 export default function You() {
-  const { session } = useAuth();
-  const [s] = useGame();
-  const { demo, setDemo, haptics, setHaptics } = useSession();
+  const { demo } = useSession();
+  const profile = useProfile();
+  const { owner, facts, loaded } = useFitness();
+  const {
+    prefs: { units },
+  } = usePreferences();
   const { home } = useConquest();
+  const { social } = useSocial();
+  const achievements = useAchievements(facts);
+  const earned = achievements
+    .filter((a) => a.date)
+    .sort((a, b) => (b.date ?? 0) - (a.date ?? 0));
+  const [tab, setTab] = useState<"Activities" | "Stats" | "Territories">(
+    "Activities",
+  );
+  const all = totals(facts);
   return (
-    <Page eyebrow="YOU" title={demo ? "Practice runner" : "Your profile"}>
-      {demo && (
-        <View
-          style={{
-            borderLeftWidth: 4,
-            borderColor: c.violet,
-            paddingLeft: 16,
-            gap: 8,
-          }}
-        >
-          <View
-            accessible
-            accessibilityLabel="Practice runner initials"
-            style={{
-              alignSelf: "flex-start",
-              backgroundColor: c.ice,
-              padding: 10,
-              borderRadius: 32,
-            }}
-          >
-            <Label style={{ color: c.ink, fontFamily: "SpaceGrotesk_700Bold" }}>
-              PR
-            </Label>
-          </View>
-          <Label>Level {Math.floor(s.xp / 500) + 1}</Label>
-          <Label style={styles.metric}>{s.xp} XP</Label>
-          <Label>{s.xp % 500} / 500 XP to next level</Label>
-          {s.history.length > 0 && <Label>Achievement · First finish</Label>}
-          <Label>
-            {s.owned.length} territories · {s.history.length} completed
-            activities
-          </Label>
-          <Label>
-            {s.owned
-              .map((id) => demoTerritories.find((t) => t.id === id)?.name)
-              .join(" / ")}
-          </Label>
-          {s.history.slice(0, 3).map((h, i) => (
-            <Label key={i}>
-              {h.kind} · {h.meters / 1000} km
-            </Label>
-          ))}
-        </View>
-      )}
-      <Label style={styles.muted}>
-        {demo
-          ? "Local practice profile"
-          : session
-            ? "Signed in. Your activities are saved on this device."
-            : "Sign in to set up your FunRun profile."}
-      </Label>
-      {home && (
-        <>
-          <Label>
-            {home.stats.count} territories · {formatArea(home.stats.areaM2)}{" "}
-            owned
-          </Label>
-          <Label>
-            {home.stats.attacks} successful attacks · {home.stats.defenses}{" "}
-            successful defenses
-          </Label>
-        </>
-      )}
-      <View style={styles.row}>
-        <Label style={{ flex: 1 }}>Haptic feedback</Label>
-        <Switch
-          accessibilityLabel="Haptic feedback"
-          value={haptics}
-          onValueChange={setHaptics}
-          trackColor={{ true: c.lime, false: c.line }}
+    <Page
+      title="You"
+      action={
+        <IconAction
+          label="Settings"
+          icon="settings"
+          onPress={() => router.push("/settings")}
         />
-      </View>
-      <Label style={styles.muted}>
-        Motion and practice preferences are available in Settings.
-      </Label>
-      {demoAllowed() && (
-        <View style={styles.row}>
-          <Label style={{ flex: 1 }}>Development demo</Label>
-          <Switch
-            accessibilityLabel="Development demo"
-            value={demo}
-            onValueChange={setDemo}
-            trackColor={{ true: c.lime, false: c.line }}
-          />
+      }
+    >
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <Avatar name={social?.profile.name ?? profile?.name} size={62} />
+        <View style={{ flex: 1 }}>
+          <Label style={{ fontSize: 22 }}>
+            {demo
+              ? "Practice athlete"
+              : (social?.profile.name ??
+                profile?.name ??
+                (owner ? "Your athlete profile" : "Guest athlete"))}
+          </Label>
+          {social?.profile.username && (
+            <Label>@{social.profile.username}</Label>
+          )}
+          {social?.profile.bio ? <Label>{social.profile.bio}</Label> : null}
+          {profile?.created ? (
+            <Label>
+              Member since{" "}
+              {new Date(profile.created).toLocaleDateString(undefined, {
+                month: "long",
+                year: "numeric",
+              })}
+            </Label>
+          ) : null}
         </View>
-      )}
-      {!demo && (
+      </View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+        {loaded && (
+          <>
+            <Metric value={String(all.count)} label="Activities" />
+            <Metric
+              value={distanceLabel(all.distance, units)}
+              label="Distance"
+            />
+            <Metric value={clock(all.moving)} label="Moving time" />
+          </>
+        )}
+      </View>
+      {social && (
         <Button
           secondary
-          label={session ? "Manage profile" : "Account access"}
+          label={`${social.friends.length} friends · Add friends`}
+          onPress={() => router.navigate("/(tabs)/crew")}
+        />
+      )}
+      {owner && !demo && (
+        <Button
+          secondary
+          label="Edit profile"
+          onPress={() => router.push("/edit-profile")}
+        />
+      )}
+      {!owner && !demo && (
+        <Button
+          label="Sign in"
+          secondary
           onPress={() => router.push("/account")}
         />
       )}
-      <Button
-        secondary
-        label="Activity history"
-        onPress={() =>
-          router.push(demo ? "/flow/activity-history" : "/local-history")
-        }
+      <Tabs
+        values={["Activities", "Stats", "Territories"]}
+        value={tab}
+        onChange={setTab}
       />
-      <Button
-        secondary
-        label="Privacy and safety"
-        onPress={() => router.push("/flow/privacy-safety")}
-      />
-      <Button
-        secondary
-        label="Settings"
-        onPress={() => router.push("/flow/settings")}
-      />
-      <Label style={{ marginTop: 28, fontSize: 12, color: c.secondary }}>
-        FunRun / Foundation 0.1.0{"\n"}Embarko Student Challenge 2026
-      </Label>
+      {tab === "Activities" && (
+        <>
+          {facts.slice(0, 6).map((item) => (
+            <ActivityRow key={item.a.id} item={item} units={units} />
+          ))}
+          {loaded && !facts.length && <Label>No saved activities yet.</Label>}
+          <Button
+            secondary
+            label="View activity history"
+            onPress={() => router.push("/local-history")}
+          />
+        </>
+      )}
+      {tab === "Stats" && (
+        <Analytics
+          facts={facts}
+          units={units}
+          largest={social?.competitive.largest ?? undefined}
+        />
+      )}
+      {tab === "Territories" && (
+        <>
+          {home ? (
+            <>
+              <Label>
+                {home.stats.count} territories · {formatArea(home.stats.areaM2)}{" "}
+                owned
+              </Label>
+              <Label>
+                {home.stats.attacks} successful attacks · {home.stats.defenses}{" "}
+                successful defenses
+              </Label>
+              {home.territories.map((t) => (
+                <Section key={t.id} title="Territory">
+                  <TerritoryDetails territory={t} />
+                  <ChallengeActions territory={t} />
+                </Section>
+              ))}
+            </>
+          ) : (
+            <Label>
+              {owner
+                ? "Territory results are unavailable right now."
+                : "Sign in to claim and defend territory."}
+            </Label>
+          )}
+        </>
+      )}
+      <Section title="Achievements">
+        {earned.slice(0, 2).map((badge) => (
+          <Badge key={badge.id} badge={badge} />
+        ))}
+        {!earned.length && (
+          <Label>Save an activity to start earning badges.</Label>
+        )}
+        <Button
+          label="View achievements"
+          secondary
+          onPress={() => router.push("/achievements")}
+        />
+      </Section>
     </Page>
   );
 }

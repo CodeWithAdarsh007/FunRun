@@ -15,6 +15,8 @@ import { SessionProvider } from "../src/session";
 import { colors } from "../src/theme";
 import { Splash } from "../src/Splash";
 import { ConquestProvider } from "../src/conquest/context";
+import { PreferencesProvider } from "../src/fitness/preferences";
+import { SocialProvider } from "../src/social/context";
 
 function StartupSplash({ fontsReady }: { fontsReady: boolean }) {
   const { gate } = useAuth();
@@ -47,17 +49,21 @@ export default function Root() {
         <SafeAreaProvider>
           <AuthProvider>
             <SessionProvider>
-              <ConquestProvider>
-                <StatusBar style="light" />
-                <Stack
-                  screenOptions={{
-                    headerShown: false,
-                    contentStyle: { backgroundColor: colors.ink },
-                    animation: "none",
-                  }}
-                />
-                <StartupSplash fontsReady={loaded || !!error} />
-              </ConquestProvider>
+              <PreferencesProvider>
+                <ConquestProvider>
+                  <SocialProvider>
+                    <StatusBar style="light" />
+                    <Stack
+                      screenOptions={{
+                        headerShown: false,
+                        contentStyle: { backgroundColor: colors.ink },
+                        animation: "none",
+                      }}
+                    />
+                    <StartupSplash fontsReady={loaded || !!error} />
+                  </SocialProvider>
+                </ConquestProvider>
+              </PreferencesProvider>
             </SessionProvider>
           </AuthProvider>
         </SafeAreaProvider>

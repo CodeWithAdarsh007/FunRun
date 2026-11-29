@@ -29,7 +29,7 @@ export default function Go() {
   const [mode, setMode] = useState<"Run" | "Walk">("Run");
   if (!demo)
     return (
-      <Page eyebrow="GO" title="Free activity">
+      <Page title="GO" compact>
         <View style={{ height: 240 }}>
           <RunningMap />
         </View>
@@ -102,7 +102,7 @@ export default function Go() {
       <Button
         secondary
         label="Return to Explore"
-        onPress={() => router.navigate("/(tabs)")}
+        onPress={() => router.navigate("/(tabs)/explore")}
       />
       <Button
         secondary

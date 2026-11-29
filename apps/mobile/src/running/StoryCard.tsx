@@ -5,6 +5,7 @@ import { colors, tokens } from "../theme";
 import { Label } from "../ui";
 import { clock, statistics, type Mode } from "./model";
 import { RouteInk } from "./RouteInk";
+import { metersPerUnit, paceLabel, type Units } from "../fitness/model";
 
 export const StoryCard = forwardRef<
   View,
@@ -12,11 +13,12 @@ export const StoryCard = forwardRef<
     mode: Mode;
     result: ReturnType<typeof statistics>;
     withRoute: boolean;
+    units?: Units;
   }
->(function StoryCard({ mode, result, withRoute }, ref) {
+>(function StoryCard({ mode, result, withRoute, units = "km" }, ref) {
   const stats = [
     ["Moving time", clock(result.moving)],
-    ["Average pace", result.pace === null ? "--" : clock(result.pace) + " /km"],
+    ["Average pace", paceLabel(result.pace, units)],
     ...(result.gain === null
       ? []
       : [["Elevation gain", Math.round(result.gain) + " m"]]),
@@ -46,8 +48,8 @@ export const StoryCard = forwardRef<
           fontVariant: ["tabular-nums"],
         }}
       >
-        {(result.distance / 1000).toFixed(2)}{" "}
-        <Label style={{ color: colors.secondary, fontSize: 22 }}>km</Label>
+        {(result.distance / metersPerUnit(units)).toFixed(2)}{" "}
+        <Label style={{ color: colors.secondary, fontSize: 22 }}>{units}</Label>
       </Label>
       <View
         style={{

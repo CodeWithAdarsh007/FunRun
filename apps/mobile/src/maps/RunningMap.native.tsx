@@ -1,9 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
 import { View, Pressable } from "react-native";
 import { Label } from "../ui";
-import { indiaCenter, type MapProps } from "./running-map-types";
+import {
+  activityEndpoints,
+  indiaCenter,
+  type MapProps,
+} from "./running-map-types";
 import type { Camera } from "@rnmapbox/maps";
 import { territoryFeatures } from "../conquest/geometry";
+import { usePreferences } from "../fitness/preferences";
+import { mapStyles } from "./styles";
 
 export default function RunningMap({
   lines = [],
@@ -12,7 +18,9 @@ export default function RunningMap({
   territories,
   onTerritory,
   onViewport,
+  cameraTarget,
 }: MapProps) {
+  const { prefs } = usePreferences();
   const token = process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN;
   const configured = !!token && /^pk\.[\w.-]+$/.test(token);
   const [ready, setReady] = useState(false),
@@ -20,6 +28,13 @@ export default function RunningMap({
     [attempt, retry] = useState(0);
   const camera = useRef<Camera>(null);
   const firstFocus = useRef(false);
+  const appliedTarget = useRef<MapProps["cameraTarget"]>(undefined);
+  const lastCamera = useRef<{
+    centerCoordinate: number[];
+    zoomLevel: number;
+    heading: number;
+    pitch: number;
+  }>(null);
   const [sdk, setSdk] = useState<typeof import("@rnmapbox/maps")>();
   useEffect(() => {
     if (!configured) return;
@@ -36,6 +51,21 @@ export default function RunningMap({
     }
   }, [configured, token]);
   const latest = position ?? lines[lines.length - 1]?.at(-1);
+  useEffect(() => {
+    setReady(false);
+    setError("");
+  }, [prefs.style]);
+  useEffect(() => {
+    if (ready && cameraTarget && appliedTarget.current !== cameraTarget) {
+      appliedTarget.current = cameraTarget;
+      firstFocus.current = true;
+      camera.current?.setCamera({
+        centerCoordinate: cameraTarget.center,
+        zoomLevel: cameraTarget.zoom,
+        animationDuration: 400,
+      });
+    }
+  }, [ready, cameraTarget]);
   const center = latest
     ? ([latest.longitude, latest.latitude] as [number, number])
     : indiaCenter;
@@ -69,7 +99,7 @@ export default function RunningMap({
     });
   };
   useEffect(() => {
-    if (ready && latest && !firstFocus.current) {
+    if (ready && latest && !cameraTarget && !firstFocus.current) {
       firstFocus.current = true;
       focus();
     }
@@ -85,10 +115,7 @@ export default function RunningMap({
         }}
       >
         <Label style={{ color: "#07111F" }}>
-          {error ||
-            (!configured
-              ? "Map unavailable. Add a public Mapbox token."
-              : "Loading map…")}
+          {error || (!configured ? "Map unavailable" : "Loading map…")}
         </Label>
         {sdk && error && (
           <Pressable
@@ -96,7 +123,7 @@ export default function RunningMap({
             onPress={() => {
               setError("");
               setReady(false);
-              firstFocus.current = false;
+              firstFocus.current = !!lastCamera.current;
               retry(attempt + 1);
             }}
           >
@@ -112,9 +139,19 @@ export default function RunningMap({
       <MapView
         key={attempt}
         style={{ flex: 1 }}
-        styleURL="mapbox://styles/mapbox/outdoors-v12"
+        styleURL={mapStyles[prefs.style]}
         attributionEnabled
         logoEnabled
+        compassEnabled
+        compassPosition={{ top: 60, right: 8 }}
+        onCameraChanged={({ properties }) => {
+          lastCamera.current = {
+            centerCoordinate: properties.center,
+            zoomLevel: properties.zoom,
+            heading: properties.heading,
+            pitch: properties.pitch,
+          };
+        }}
         scaleBarEnabled={ready}
         scaleBarPosition={{ top: 8, left: 8 }}
         onMapIdle={
@@ -130,12 +167,19 @@ export default function RunningMap({
         }
         onDidFinishLoadingMap={() => setReady(true)}
         onMapLoadingError={() =>
-          setError("Map tiles could not load. Check your connection and token.")
+          setError(
+            "Map tiles could not load. Check your connection or try another layer.",
+          )
         }
       >
         <Camera
           ref={camera}
-          defaultSettings={{ centerCoordinate: indiaCenter, zoomLevel: 4 }}
+          defaultSettings={
+            lastCamera.current ?? {
+              centerCoordinate: indiaCenter,
+              zoomLevel: 4,
+            }
+          }
         />
         {!!territories?.length && (
           <ShapeSource
@@ -179,6 +223,19 @@ export default function RunningMap({
             }}
           />
         </ShapeSource>
+        {historical && lines.length > 0 && (
+          <ShapeSource id="activity-endpoints" shape={activityEndpoints(lines)}>
+            <CircleLayer
+              id="endpoint-markers"
+              style={{
+                circleColor: ["get", "color"],
+                circleRadius: 5,
+                circleStrokeWidth: 2,
+                circleStrokeColor: "#07111F",
+              }}
+            />
+          </ShapeSource>
+        )}
         {latest && !historical && (
           <ShapeSource
             id="current-position"

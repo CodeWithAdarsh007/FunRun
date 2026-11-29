@@ -10,16 +10,18 @@ jest.mock("react-native-safe-area-context", () => ({
 }));
 jest.mock("expo-haptics", () => ({ selectionAsync: () => Promise.resolve() }));
 
-test("all five dock destinations navigate and announce selection", () => {
+test("all six dock destinations navigate and announce selection", () => {
   const navigate = jest.fn();
   const emit = jest.fn(() => ({ defaultPrevented: false }));
   const props = {
     state: {
       index: 0,
-      routes: ["index", "arena", "go", "crew", "you"].map((name) => ({
-        name,
-        key: name,
-      })),
+      routes: ["index", "explore", "arena", "go", "crew", "you"].map(
+        (name) => ({
+          name,
+          key: name,
+        }),
+      ),
     },
     navigation: { navigate, emit },
     descriptors: {},
@@ -30,7 +32,8 @@ test("all five dock destinations navigate and announce selection", () => {
     </SessionProvider>,
   );
   for (const [label, route] of [
-    ["Explore", "index"],
+    ["Home", "index"],
+    ["Explore", "explore"],
     ["Arena", "arena"],
     ["Go", "go"],
     ["Crew", "crew"],
@@ -40,8 +43,7 @@ test("all five dock destinations navigate and announce selection", () => {
     expect(navigate).toHaveBeenLastCalledWith(route);
   }
   expect(
-    view.getByRole("tab", { name: "Explore" }).props.accessibilityState
-      .selected,
+    view.getByRole("tab", { name: "Home" }).props.accessibilityState.selected,
   ).toBe(true);
 });
 
@@ -57,7 +59,7 @@ test("prevented tab events do not navigate", () => {
       <Dock {...props} />
     </SessionProvider>,
   );
-  fireEvent.press(view.getByRole("tab", { name: "Explore" }));
+  fireEvent.press(view.getByRole("tab", { name: "Home" }));
   expect(navigate).not.toHaveBeenCalled();
 });
 

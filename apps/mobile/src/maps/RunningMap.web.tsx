@@ -3,8 +3,14 @@ import { Pressable, View } from "react-native";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { Label } from "../ui";
-import { indiaCenter, type MapProps } from "./running-map-types";
+import {
+  activityEndpoints,
+  indiaCenter,
+  type MapProps,
+} from "./running-map-types";
 import { territoryFeatures } from "../conquest/geometry";
+import { usePreferences } from "../fitness/preferences";
+import { mapStyles } from "./styles";
 
 export default function RunningMap({
   lines = [],
@@ -13,7 +19,20 @@ export default function RunningMap({
   territories,
   onViewport,
   onTerritory,
+  cameraTarget,
 }: MapProps) {
+  const { prefs } = usePreferences();
+  const styleURL = mapStyles[prefs.style];
+  const requestedStyle = useRef(styleURL);
+  requestedStyle.current = styleURL;
+  const appliedStyle = useRef("");
+  const appliedTarget = useRef<MapProps["cameraTarget"]>(undefined);
+  const cameraSnapshot = useRef<{
+    center: mapboxgl.LngLat;
+    zoom: number;
+    bearing: number;
+    pitch: number;
+  }>(undefined);
   const token = process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN;
   const element = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
@@ -21,19 +40,21 @@ export default function RunningMap({
   callbacks.current = { onViewport, onTerritory };
   const focused = useRef(false);
   const [status, set] = useState<"loading" | "ready" | "error">("loading");
+  const [limited, setLimited] = useState(false);
   const [attempt, retry] = useState(0);
+  const [styleVersion, setStyleVersion] = useState(0);
   useEffect(() => {
     if (!token?.startsWith("pk.") || !element.current) return;
     set("loading");
+    setLimited(false);
     focused.current = false;
     let instance: mapboxgl.Map;
     try {
       instance = new mapboxgl.Map({
         container: element.current,
         accessToken: token,
-        style: "mapbox://styles/mapbox/outdoors-v12",
-        center: indiaCenter,
-        zoom: 3.5,
+        style: requestedStyle.current,
+        ...(cameraSnapshot.current ?? { center: indiaCenter, zoom: 3.5 }),
         collectResourceTiming: false,
         performanceMetricsCollection: false,
       });
@@ -42,12 +63,19 @@ export default function RunningMap({
       return;
     }
     map.current = instance;
+    appliedStyle.current = requestedStyle.current;
     instance.addControl(new mapboxgl.NavigationControl(), "top-right");
     instance.addControl(
       new mapboxgl.ScaleControl({ maxWidth: 80, unit: "metric" }),
       "bottom-left",
     );
     const viewport = () => {
+      cameraSnapshot.current = {
+        center: instance.getCenter(),
+        zoom: instance.getZoom(),
+        bearing: instance.getBearing(),
+        pitch: instance.getPitch(),
+      };
       const bounds = instance.getBounds();
       if (bounds)
         callbacks.current.onViewport?.([
@@ -58,7 +86,14 @@ export default function RunningMap({
         ]);
     };
     instance.on("moveend", viewport);
-    instance.on("load", () => {
+    instance.on("error", ({ error }) => {
+      if ("status" in error && error.status === 429) setLimited(true);
+    });
+    instance.on("click", "territory-fill", ({ features }) => {
+      const id: unknown = features?.[0]?.properties?.id;
+      if (typeof id === "string") callbacks.current.onTerritory?.(id);
+    });
+    instance.on("style.load", () => {
       instance.addSource("territories", {
         type: "geojson",
         data: territoryFeatures([]),
@@ -75,10 +110,6 @@ export default function RunningMap({
         source: "territories",
         paint: { "line-color": ["get", "color"], "line-width": 2 },
       });
-      instance.on("click", "territory-fill", ({ features }) => {
-        const id: unknown = features?.[0]?.properties?.id;
-        if (typeof id === "string") callbacks.current.onTerritory?.(id);
-      });
       instance.addSource("run", {
         type: "geojson",
         data: { type: "MultiLineString", coordinates: [] },
@@ -89,24 +120,57 @@ export default function RunningMap({
         source: "run",
         paint: { "line-color": "#087a71", "line-width": 4 },
       });
+      instance.addSource("activity-endpoints", {
+        type: "geojson",
+        data: activityEndpoints([]),
+      });
+      instance.addLayer({
+        id: "endpoint-markers",
+        type: "circle",
+        source: "activity-endpoints",
+        paint: {
+          "circle-color": ["get", "color"],
+          "circle-radius": 5,
+          "circle-stroke-width": 2,
+          "circle-stroke-color": "#07111F",
+        },
+      });
+      setStyleVersion((v) => v + 1);
       set("ready");
       viewport();
     });
-    instance.on("error", () => {
-      if (!instance.isStyleLoaded()) set("error");
-    });
     const resize = new ResizeObserver(() => instance.resize());
     resize.observe(element.current);
-    const timeout = setTimeout(() => {
-      if (!instance.loaded()) set((s) => (s === "ready" ? s : "error"));
-    }, 15000);
     return () => {
-      clearTimeout(timeout);
       resize.disconnect();
       map.current = null;
       instance.remove();
     };
   }, [token, attempt]);
+  useEffect(() => {
+    if (map.current && appliedStyle.current !== styleURL) {
+      set("loading");
+      setLimited(false);
+      appliedStyle.current = styleURL;
+      try {
+        map.current.setStyle(styleURL, {
+          diff: false,
+          localFontFamily: undefined,
+          localIdeographFontFamily: undefined,
+        });
+      } catch {
+        set("error");
+      }
+    }
+  }, [styleURL]);
+  useEffect(() => {
+    if (status !== "loading") return;
+    const timer = setTimeout(
+      () => set((old) => (old === "loading" ? "error" : old)),
+      15000,
+    );
+    return () => clearTimeout(timer);
+  }, [status, styleURL, attempt]);
   useEffect(() => {
     if (status === "ready") {
       (
@@ -114,7 +178,7 @@ export default function RunningMap({
           mapboxgl.GeoJSONSource | undefined
       )?.setData(territoryFeatures(territories ?? []));
     }
-  }, [status, territories]);
+  }, [status, territories, styleVersion]);
   const last = position ?? lines.at(-1)?.at(-1);
   const focus = () => {
     if (historical && lines.some((l) => l.length > 1)) {
@@ -141,11 +205,29 @@ export default function RunningMap({
         .filter((l) => l.length > 1)
         .map((l) => l.map((p) => [p.longitude, p.latitude])),
     });
-    if (last && !focused.current) {
+    (
+      map.current.getSource("activity-endpoints") as
+        mapboxgl.GeoJSONSource | undefined
+    )?.setData(activityEndpoints(historical ? lines : []));
+    if (last && !cameraTarget && !focused.current) {
       focused.current = true;
       focus();
     }
-  }, [status, lines, last, historical]);
+  }, [status, lines, last, historical, styleVersion, cameraTarget]);
+  useEffect(() => {
+    if (
+      status === "ready" &&
+      cameraTarget &&
+      appliedTarget.current !== cameraTarget
+    ) {
+      appliedTarget.current = cameraTarget;
+      focused.current = true;
+      map.current?.easeTo({
+        center: cameraTarget.center,
+        zoom: cameraTarget.zoom,
+      });
+    }
+  }, [status, cameraTarget]);
   useEffect(() => {
     if (status !== "ready" || !map.current || !last || historical) return;
     const marker = new mapboxgl.Marker({ color: "#087a71" })
@@ -173,10 +255,10 @@ export default function RunningMap({
         >
           <Label style={{ color: "#07111F" }}>
             {!token?.startsWith("pk.")
-              ? "Map unavailable. Add a public Mapbox token."
+              ? "Map unavailable."
               : status === "loading"
                 ? "Loading geographical map…"
-                : "Map unavailable. Check WebGL, your connection or token restrictions."}
+                : "Map unavailable. Check your connection or try another layer."}
           </Label>
           {status === "error" && (
             <Pressable
@@ -207,6 +289,29 @@ export default function RunningMap({
         >
           <Label style={{ fontSize: 14 }}>N</Label>
         </Pressable>
+      )}
+      {limited && status === "ready" && (
+        <View
+          style={{
+            position: "absolute",
+            left: 8,
+            right: 56,
+            top: 8,
+            padding: 8,
+            backgroundColor: "#07111F",
+          }}
+        >
+          <Label style={{ fontSize: 12 }}>
+            Some map tiles are temporarily unavailable. Try another layer or
+            retry.
+          </Label>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => retry((i) => i + 1)}
+          >
+            <Label>Retry map tiles</Label>
+          </Pressable>
+        </View>
       )}
     </View>
   );

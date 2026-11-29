@@ -40,6 +40,32 @@ export async function history(): Promise<Activity[]> {
     .filter((row) => row.status === "saved")
     .sort((a, b) => b.started - a.started);
 }
+export async function writeSaved(
+  id: string,
+  update: (activity: Activity) => Activity | null,
+) {
+  const db = await database(),
+    key = "saved:" + id;
+  return new Promise<void>((resolve, reject) => {
+    const tx = db.transaction("activities", "readwrite"),
+      store = tx.objectStore("activities");
+    const query = store.get(key);
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(Error("Could not update activity."));
+    query.onsuccess = () => {
+      try {
+        const activity: Activity | undefined = query.result;
+        if (!activity || activity.status !== "saved")
+          throw Error("Activity is unavailable.");
+        const next = update(activity);
+        if (next) store.put(next, key);
+        else store.delete(key);
+      } catch {
+        tx.abort();
+      }
+    };
+  });
+}
 export async function change(
   update: (a: Activity | null) => Activity | null,
 ): Promise<Activity | null> {

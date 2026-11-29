@@ -1,230 +1,190 @@
-import React, { useRef, useState, useEffect, useCallback } from "react";
-import { BackHandler, Platform, View } from "react-native";
-import { router, useFocusEffect } from "expo-router";
-import BottomSheet, { BottomSheetScrollView } from "@gorhom/bottom-sheet";
-import { useReducedMotion } from "react-native-reanimated";
-import { Button, Label } from "../../src/ui";
-import { colors as c } from "../../src/theme";
-import { demoAllowed, useSession } from "../../src/session";
-import { DemoMap } from "../../src/maps/DemoMap";
-import { demoTerritories, closedTerritory } from "../../src/demo/fixtures";
-
-import { useGame } from "../../src/demo/context";
-import { Guide } from "../../src/Guide";
-import RunningMap from "../../src/maps/RunningMap";
-import { locate, authorizedPosition } from "../../src/running/gps";
-import type { Sample } from "../../src/running/model";
-import type { TerritoryBounds } from "@funrun/shared";
+import React from "react";
+import { Pressable, View } from "react-native";
+import { router } from "expo-router";
+import { BrandLogo } from "../../src/BrandLogo";
+import { Label, Page } from "../../src/ui";
+import { colors } from "../../src/theme";
+import { useConquest } from "../../src/conquest/context";
+import { formatArea } from "../../src/conquest/geometry";
+import { useProfile } from "../../src/fitness/use-profile";
+import { useFitness } from "../../src/fitness/use-fitness";
+import { usePreferences } from "../../src/fitness/preferences";
 import {
-  ChallengeActions,
-  ChallengeEditor,
-  TerritoryDetails,
-  useViewportTerritories,
-} from "../../src/conquest/ui";
-export default function Explore() {
-  const { demo, setDemo, first } = useSession();
-  const [position, setPosition] = useState<Sample>();
-  const [locationError, setLocationError] = useState("");
-  useFocusEffect(
-    useCallback(() => {
-      if (demo) return;
-      let live = true;
-      void authorizedPosition()
-        .then((value) => {
-          if (live && value) setPosition(value);
-        })
-        .catch(() => {});
-      return () => {
-        live = false;
-      };
-    }, [demo]),
-  );
-  const [selected, setSelected] = useState<string>();
-  const [bounds, setBounds] = useState<TerritoryBounds>();
-  const liveTerritories = useViewportTerritories(bounds);
-  const selectedTerritory = liveTerritories.items.find(
-    (t) => t.id === selected,
-  );
-  const sheet = useRef<BottomSheet>(null);
-  const [s] = useGame();
-  const [expanded, setExpanded] = useState(false);
-  const reduce = useReducedMotion();
-  const territory = [...demoTerritories, closedTerritory].find(
-    (t) => t.id === selected,
-  );
-  useEffect(() => {
-    if (Platform.OS !== "android") return;
-    const listener = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (!selected) return false;
-      sheet.current?.close();
-      setSelected(undefined);
-      return true;
-    });
-    return () => listener.remove();
-  }, [selected]);
-  if (first) return <Guide done={() => {}} />;
-  if (!demo)
-    return (
-      <View style={{ flex: 1, backgroundColor: c.ink }}>
-        <View style={{ flex: 1 }}>
-          <RunningMap
-            position={position}
-            territories={liveTerritories.items}
-            onTerritory={setSelected}
-            onViewport={setBounds}
-          />
-        </View>
-        <View style={{ paddingHorizontal: 16 }}>
-          {!!locationError && <Label>{locationError}</Label>}
-          {liveTerritories.error && <Label>Territories unavailable.</Label>}
-          {liveTerritories.needsZoom && (
-            <Label>Zoom in to see nearby territories.</Label>
-          )}
-          {!demo && (
-            <Button
-              secondary
-              label="Show my location"
-              onPress={() => {
-                setLocationError("");
-                void locate()
-                  .then(setPosition)
-                  .catch((e) => setLocationError(e.message));
-              }}
-            />
-          )}
-          {demoAllowed() && (
-            <Button
-              secondary
-              label="Explore the development demo"
-              onPress={() => setDemo(true)}
-            />
-          )}
-        </View>
-        {selectedTerritory && (
-          <BottomSheet
-            ref={sheet}
-            key={selectedTerritory.id}
-            snapPoints={["50%", "82%"]}
-            enableDynamicSizing={false}
-            enablePanDownToClose
-            onClose={() => setSelected(undefined)}
-            backgroundStyle={{ backgroundColor: c.navy }}
-            handleIndicatorStyle={{ backgroundColor: c.secondary }}
-          >
-            <BottomSheetScrollView
-              contentContainerStyle={{ padding: 16, gap: 8 }}
-            >
-              <TerritoryDetails territory={selectedTerritory} />
-              <ChallengeActions territory={selectedTerritory} />
-              <ChallengeEditor
-                key={selectedTerritory.name + selectedTerritory.targetM}
-                territory={selectedTerritory}
-              />
-              <Button
-                label="Close territory details"
-                secondary
-                onPress={() => setSelected(undefined)}
-              />
-            </BottomSheetScrollView>
-          </BottomSheet>
-        )}
-      </View>
-    );
+  ActivityRow,
+  Avatar,
+  Bars,
+  IconAction,
+  Metric,
+  Section,
+} from "../../src/fitness/ui";
+import {
+  distanceLabel,
+  fitness,
+  records,
+  totals,
+} from "../../src/fitness/model";
+import { useSocial } from "../../src/social/context";
+import { clock } from "../../src/running/model";
+
+export default function Home() {
+  const { facts, loaded, error } = useFitness();
+  const {
+    prefs: { units },
+  } = usePreferences();
+  const profile = useProfile();
+  const { home } = useConquest();
+  const { social } = useSocial();
+  const name = social?.profile.name ?? profile?.name;
+  const week = fitness(facts, "Week");
+  const recordsView = records(facts);
+  const weekRuns = totals(week.selected.filter(({ a }) => a.mode === "Run"));
+  const claims =
+    home?.events.filter((e) => e.kind === "claimed").slice(0, 2) ?? [];
+  const change =
+    week.previousWeek && week.distance > 0
+      ? Math.round(
+          (100 * (week.distance - week.previousWeek)) / week.previousWeek,
+        )
+      : undefined;
   return (
-    <View style={{ flex: 1 }}>
-      <DemoMap
-        selected={selected}
-        onSelect={(id) => {
-          setSelected(id);
-          sheet.current?.snapToIndex(0);
-        }}
-      />
-      <BottomSheet
-        ref={sheet}
-        index={-1}
-        snapPoints={["29%", "75%"]}
-        onChange={(i) => setExpanded(i === 1)}
-        enableDynamicSizing={false}
-        enablePanDownToClose
-        animateOnMount={!reduce}
-        onClose={() => setSelected(undefined)}
-        backgroundStyle={{ backgroundColor: c.navy }}
-        handleIndicatorStyle={{ backgroundColor: c.secondary }}
-      >
-        {territory && (
-          <BottomSheetScrollView
-            contentContainerStyle={{
-              paddingHorizontal: 20,
-              paddingTop: 4,
-              paddingBottom: 16,
-              gap: 2,
-            }}
-          >
-            <Label style={{ color: c.secondary, fontSize: 12 }}>
-              {territory === closedTerritory
-                ? "Unavailable"
-                : s.owned.includes(territory.id)
-                  ? "Your territory"
-                  : territory.status === "neutral"
-                    ? "Unclaimed"
-                    : "Rival territory"}{" "}
-              · Demo
-            </Label>
-            <Label
-              style={{
-                fontSize: 24,
-                lineHeight: 28,
-                fontFamily: "SpaceGrotesk_700Bold",
-              }}
+    <Page
+      title="Home"
+      header={
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
+          <BrandLogo width={130} />
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <IconAction
+              label="Notifications"
+              icon="bell"
+              onPress={() => router.push("/notifications")}
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Your profile"
+              onPress={() => router.navigate("/(tabs)/you")}
             >
-              {territory.name}{" "}
-              {territory.challengeDistanceM
-                ? territory.challengeDistanceM / 1000 + " km"
-                : ""}
-            </Label>
-            <Button
-              disabled={territory.id === closedTerritory.id}
-              label={
-                territory.id === closedTerritory.id
-                  ? "Access closed"
-                  : "Preview challenge setup"
-              }
-              onPress={() => {
-                sheet.current?.close();
-                router.push({
-                  pathname: "/(tabs)/go",
-                  params: { territory: territory.id },
-                });
-              }}
-            />
-            <Button
-              secondary
-              label={expanded ? "Collapse details" : "Expand details"}
-              onPress={() => {
-                setExpanded(!expanded);
-                sheet.current?.snapToIndex(expanded ? 0 : 1);
-              }}
-            />
-            {expanded && (
+              <Avatar name={name} />
+            </Pressable>
+          </View>
+        </View>
+      }
+    >
+      <Label>{name ? "Hi, " + name : "Ready when you are."}</Label>
+      <Section title="This week">
+        <Label style={{ fontSize: 12, color: colors.secondary }}>
+          {week.dateLabel}
+        </Label>
+        {error ? (
+          <Label>Could not load activity history.</Label>
+        ) : !loaded ? (
+          <Label>Loading activities…</Label>
+        ) : (
+          <>
+            {week.count ? (
+              <>
+                <View
+                  style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
+                >
+                  <Metric
+                    label="Distance"
+                    value={distanceLabel(week.distance, units)}
+                  />
+                  <Metric label="Moving time" value={clock(week.moving)} />
+                  <Metric label="Activities" value={String(week.count)} />
+                </View>
+                <Bars values={week.series} units={units} />
+                {!!week.previousWeek && (
+                  <Label>
+                    Previous week · {distanceLabel(week.previousWeek, units)}
+                  </Label>
+                )}
+              </>
+            ) : (
               <Label>
-                Owner:{" "}
-                {s.owned.includes(territory.id)
-                  ? "Practice runner"
-                  : territory.status === "rival"
-                    ? "Mira"
-                    : "Unclaimed"}
-                . Distance and route coverage are required. Shield and cooldown
-                durations await pilot rules. Stay on public paths.
+                Your next saved run or walk will start this week’s progress.
               </Label>
             )}
-            <Button
-              secondary
-              label="Close details"
-              onPress={() => sheet.current?.close()}
-            />
-          </BottomSheetScrollView>
+          </>
         )}
-      </BottomSheet>
-    </View>
+      </Section>
+      {!!week.count && (
+        <Section title="Insights">
+          <Label>
+            Active on {week.activeDays} {week.activeDays === 1 ? "day" : "days"}{" "}
+            this week.
+          </Label>
+          {!!change && (
+            <Label>
+              {Math.abs(change)}% {change > 0 ? "more" : "less"} distance than
+              last week.
+            </Label>
+          )}
+          {weekRuns.count > 0 && recordsView.run > 0 && (
+            <Label>
+              Longest recorded run · {distanceLabel(recordsView.run, units)}
+            </Label>
+          )}
+        </Section>
+      )}
+      {home && (
+        <Section title="Your ground">
+          <Label>
+            {home.stats.count} territories · {formatArea(home.stats.areaM2)}{" "}
+            owned
+          </Label>
+          {claims.map((entry) => (
+            <Label key={entry.id}>Captured · {entry.name}</Label>
+          ))}
+          {home.challenges.some((t) => t.mine && t.state === "contested") && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.navigate("/(tabs)/arena")}
+            >
+              <Label style={{ color: colors.violet }}>
+                Your territory is under attack · Open Arena
+              </Label>
+            </Pressable>
+          )}
+        </Section>
+      )}
+      {!!social?.feed.length && (
+        <Section title="Friends">
+          {social.feed.slice(0, 2).map((item) => (
+            <Label key={item.actor + ":" + item.id}>
+              {item.name} · {item.title} · {distanceLabel(item.distance, units)}
+            </Label>
+          ))}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.navigate("/(tabs)/crew")}
+          >
+            <Label style={{ color: colors.lime }}>Open Crew</Label>
+          </Pressable>
+        </Section>
+      )}
+      <Section title="Recent activities">
+        {!facts.length && loaded && !error && (
+          <Label>No saved activities yet.</Label>
+        )}
+        {facts.slice(0, 3).map((item) => (
+          <ActivityRow key={item.a.id} item={item} units={units} />
+        ))}
+        {!!facts.length && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/local-history")}
+            style={{ minHeight: 44, justifyContent: "center" }}
+          >
+            <Label style={{ color: colors.lime }}>View all activities</Label>
+          </Pressable>
+        )}
+      </Section>
+    </Page>
   );
 }
