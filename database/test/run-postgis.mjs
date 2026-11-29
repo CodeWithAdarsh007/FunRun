@@ -23,7 +23,9 @@ try {
     "database/migrations/202611270004_profiles.sql",
     "database/migrations/202611290005_territory_geometry.sql",
     "database/migrations/202611290006_territory_gameplay.sql",
+    "database/migrations/202611290008_athletes_and_friends.sql",
     "database/test/territory.sql",
+    "database/test/social.sql",
   ]) {
     await pg.exec(readFileSync(file, "utf8"));
     process.stdout.write(`PASS ${file}\n`);
