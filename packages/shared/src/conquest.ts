@@ -55,6 +55,7 @@ export interface GameHome {
     incoming: boolean;
   }[];
   leaderboard: {
+    avatarAthlete?: string | null;
     rank: number;
     name: string;
     count: number;

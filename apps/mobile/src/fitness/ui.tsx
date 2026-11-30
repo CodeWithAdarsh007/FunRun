@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useAvatar } from "./avatar";
+import { PhotoViewer } from "./PhotoViewer";
 import {
   Image,
   Pressable,
@@ -80,23 +81,49 @@ export function Avatar({
   size = 42,
   athlete,
   photo,
+  viewable = true,
+  onFallbackPress,
 }: {
   name?: string;
   size?: number;
   athlete?: string;
   photo?: string;
+  viewable?: boolean;
+  onFallbackPress?: () => void;
 }) {
   const c = useColors();
-  const { record } = useAvatar(athlete);
+  const { record, fresh, scope } = useAvatar(athlete);
   const uri = photo ?? record?.uri;
   const [failed, fail] = useState<string>();
+  const [viewer, setViewer] = useState<{
+    scope: string;
+    uri?: string;
+    failed: boolean;
+  }>();
+  const attempts = useRef(0);
+  const request = useRef(0);
+  const open = viewer && viewer.scope === scope ? viewer : undefined;
+  const enabled = viewable && !!scope && !!uri && failed !== uri;
+  const load = () => {
+    const id = ++request.current;
+    setViewer({ scope, failed: false });
+    void fresh().then(
+      (next) => {
+        if (request.current === id)
+          setViewer({ scope, uri: next, failed: !next });
+      },
+      () => {
+        if (request.current === id) setViewer({ scope, failed: true });
+      },
+    );
+  };
   const letters = name
     ?.trim()
     .split(/\s+/)
     .slice(0, 2)
     .map((s) => Array.from(s)[0]?.toUpperCase())
     .join("");
-  return (
+  const face = (
     <View
       style={{
         width: size,
@@ -125,6 +152,54 @@ export function Avatar({
         <Icon name="you" />
       )}
     </View>
+  );
+  return (
+    <>
+      {enabled || onFallbackPress ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            enabled
+              ? name
+                ? `View ${name}'s profile photo`
+                : "View profile photo"
+              : "Your profile"
+          }
+          style={{
+            minWidth: 44,
+            minHeight: 44,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+          onPress={
+            enabled
+              ? () => {
+                  attempts.current = 0;
+                  load();
+                }
+              : onFallbackPress
+          }
+        >
+          {face}
+        </Pressable>
+      ) : (
+        face
+      )}
+      {open && (
+        <PhotoViewer
+          uri={open.uri}
+          failed={open.failed}
+          reload={() => {
+            if (attempts.current++ === 0) load();
+            else setViewer({ scope, failed: true });
+          }}
+          close={() => {
+            request.current++;
+            setViewer(undefined);
+          }}
+        />
+      )}
+    </>
   );
 }
 export function Section({

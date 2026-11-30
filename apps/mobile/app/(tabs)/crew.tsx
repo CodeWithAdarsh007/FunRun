@@ -135,10 +135,19 @@ export default function Crew() {
                   .filter((f) => f.state !== "accepted")
                   .map((f) => (
                     <View key={f.id} style={{ gap: 4 }}>
-                      <Label>
-                        {f.name} ·{" "}
-                        {f.state === "incoming" ? "Incoming" : "Sent"}
-                      </Label>
+                      <View
+                        style={{
+                          flexDirection: "row",
+                          alignItems: "center",
+                          gap: 8,
+                        }}
+                      >
+                        <Avatar athlete={f.id} name={f.name} />
+                        <Label>
+                          {f.name} ·{" "}
+                          {f.state === "incoming" ? "Incoming" : "Sent"}
+                        </Label>
+                      </View>
                       {f.state === "incoming" ? (
                         <>
                           <CompactAction

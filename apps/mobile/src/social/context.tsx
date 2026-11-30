@@ -10,6 +10,7 @@ import { AppState } from "react-native";
 import { useAuth, supabase } from "../auth";
 import { useSession } from "../session";
 import type { Fact } from "../fitness/model";
+import { clearAvatarCache } from "../fitness/avatar";
 
 export interface Athlete {
   id: string;
@@ -143,6 +144,7 @@ function useSocialState() {
       );
       if (value.rateLimited)
         throw Error("You reached the friend request limit for today.");
+      clearAvatarCache();
       await refresh(true);
     },
     edit: async (p: Athlete) => {

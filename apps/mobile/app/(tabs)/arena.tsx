@@ -15,6 +15,7 @@ import {
 } from "../../src/conquest/ui";
 import { formatArea } from "../../src/conquest/geometry";
 import { ConquestPractice } from "../../src/conquest/Practice";
+import { Avatar } from "../../src/fitness/ui";
 export default function Arena() {
   const c = useColors();
   const styles = useUiStyles();
@@ -100,14 +101,21 @@ export default function Arena() {
                   <Label>You are unranked.</Label>
                 )}
               {home.leaderboard.map((entry) => (
-                <Label
+                <View
                   key={entry.rank}
-                  style={entry.mine ? { color: c.lime } : undefined}
+                  style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
                 >
-                  {entry.rank}. {entry.name}
-                  {entry.mine ? " (you)" : ""} · {entry.count} ·{" "}
-                  {formatArea(entry.areaM2)}
-                </Label>
+                  <Avatar
+                    name={entry.name}
+                    athlete={entry.avatarAthlete ?? undefined}
+                    size={32}
+                  />
+                  <Label style={[{ flex: 1 }, entry.mine && { color: c.lime }]}>
+                    {entry.rank}. {entry.name}
+                    {entry.mine ? " (you)" : ""} · {entry.count} ·{" "}
+                    {formatArea(entry.areaM2)}
+                  </Label>
+                </View>
               ))}
             </>
           )}

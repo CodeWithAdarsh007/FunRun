@@ -70,19 +70,12 @@ export default function Home() {
             icon="bell"
             onPress={() => router.push("/notifications")}
           />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Your profile"
-            onPress={() => router.navigate("/(tabs)/you")}
-            style={{
-              minWidth: 44,
-              minHeight: 44,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Avatar athlete={owner ?? undefined} name={name} size={38} />
-          </Pressable>
+          <Avatar
+            athlete={owner ?? undefined}
+            name={name}
+            size={38}
+            onFallbackPress={() => router.navigate("/(tabs)/you")}
+          />
         </View>
       </View>
       <Label

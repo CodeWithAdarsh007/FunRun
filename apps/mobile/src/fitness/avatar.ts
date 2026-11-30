@@ -92,8 +92,23 @@ export function useAvatar(athlete?: string) {
     if (key) urls.delete(key);
     change((v) => v + 1);
   }, [key]);
-  return { record: entry?.key === key ? entry.record : undefined, refresh };
+  const fresh = async () => {
+    if (!key || !athlete || !token) return;
+    urls.delete(key);
+    return resolveAvatar(key, athlete, token).then((value) => {
+      set({ key, record: value });
+      return value.uri;
+    });
+  };
+  return {
+    record: entry?.key === key ? entry.record : undefined,
+    refresh,
+    fresh,
+    scope: key,
+  };
 }
+
+export const clearAvatarCache = invalidate;
 
 export async function saveAvatar(
   actor: string,
