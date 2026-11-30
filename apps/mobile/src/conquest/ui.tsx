@@ -7,8 +7,9 @@ import type {
   GameplayReceipt,
   TerritoryBounds,
 } from "@funrun/shared";
-import { Button, Label, styles } from "../ui";
-import { colors } from "../theme";
+import { Button, Label, useUiStyles } from "../ui";
+
+import { useColors } from "../appearance";
 import { useConquest } from "./context";
 import { territoryApi } from "./api";
 import { formatArea, formatDistance } from "./geometry";
@@ -48,6 +49,7 @@ export function useViewportTerritories(bounds: TerritoryBounds | undefined) {
 }
 
 export function CaptureSetting() {
+  const styles = useUiStyles();
   const { actor, enabled, setEnabled } = useConquest();
   const [error, setError] = useState(false);
   if (!actor) return null;
@@ -74,6 +76,7 @@ export function CaptureSetting() {
 }
 
 export function ChallengeSetup() {
+  const styles = useUiStyles();
   const game = useConquest();
   const selected = game.selected;
   if (!selected) return null;
@@ -159,6 +162,7 @@ export function ChallengeActions({ territory }: { territory: GameTerritory }) {
 }
 
 export function TerritoryDetails({ territory }: { territory: GameTerritory }) {
+  const styles = useUiStyles();
   const { mine, state, name, ownerName, areaM2, targetM, defenseM, deadline } =
     territory;
   return (
@@ -191,6 +195,7 @@ export function TerritoryDetails({ territory }: { territory: GameTerritory }) {
 }
 
 function DefenseCountdown({ deadline }: { deadline: string }) {
+  const colors = useColors();
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 15_000);
@@ -207,6 +212,7 @@ function DefenseCountdown({ deadline }: { deadline: string }) {
 }
 
 export function ChallengeEditor({ territory }: { territory: GameTerritory }) {
+  const colors = useColors();
   const { configure } = useConquest();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(territory.name);
@@ -285,6 +291,7 @@ export function CaptureSummary({
 }: {
   receipt: GameplayReceipt | undefined;
 }) {
+  const colors = useColors();
   const { home } = useConquest();
   if (!receipt)
     return (

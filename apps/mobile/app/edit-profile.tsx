@@ -3,11 +3,14 @@ import { Switch, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { Button, Label, Page } from "../src/ui";
-import { colors } from "../src/theme";
-import { Avatar, Field } from "../src/fitness/ui";
+
+import { useColors } from "../src/appearance";
+import { Field } from "../src/fitness/ui";
+import { AvatarEditor } from "../src/fitness/AvatarEditor";
 import { useSocial, type Athlete } from "../src/social/context";
 
 export default function EditProfile() {
+  const colors = useColors();
   const { social, edit, enabled, error } = useSocial();
   const [form, setForm] = useState<Athlete>();
   const [busy, setBusy] = useState(false);
@@ -22,7 +25,7 @@ export default function EditProfile() {
       <Page title="Edit profile" compact>
         {form && enabled ? (
           <>
-            <Avatar name={form.name} size={64} />
+            <AvatarEditor key={form.id} name={form.name} />
             <Label>Display name</Label>
             <Field
               accessibilityLabel="Display name"

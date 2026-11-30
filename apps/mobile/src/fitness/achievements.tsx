@@ -5,7 +5,8 @@ import Svg, { Path, Circle } from "react-native-svg";
 import { useAuth } from "../auth";
 import { useSocial } from "../social/context";
 import { Label } from "../ui";
-import { colors } from "../theme";
+
+import { useColors } from "../appearance";
 import { activityMilestones, type Fact } from "./model";
 
 export interface Achievement {
@@ -109,6 +110,7 @@ export function useAchievements(facts: Fact[]) {
   ] as Achievement[];
 }
 export function Badge({ badge }: { badge: Achievement }) {
+  const colors = useColors();
   const unlocked = badge.date !== undefined;
   const tint = unlocked ? colors.lime : colors.secondary;
   return (

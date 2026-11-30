@@ -91,7 +91,7 @@ export default function Crew() {
             )}
             {result && (
               <View style={{ gap: 6 }}>
-                <Avatar name={result.name} />
+                <Avatar athlete={result.id} name={result.name} />
                 <Label>
                   {result.name} · @{result.username}
                 </Label>
@@ -185,7 +185,7 @@ export default function Crew() {
                           gap: 8,
                         }}
                       >
-                        <Avatar name={f.name} />
+                        <Avatar athlete={f.id} name={f.name} />
                         <Label>
                           {f.name}
                           {f.username ? " · @" + f.username : ""}
@@ -218,7 +218,7 @@ export default function Crew() {
                     key={f.actor + ":" + f.id}
                     style={{ flexDirection: "row", gap: 8 }}
                   >
-                    <Avatar name={f.name} />
+                    <Avatar athlete={f.actor} name={f.name} />
                     <View style={{ flex: 1 }}>
                       <Label>
                         {f.title} · {f.name}

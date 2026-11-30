@@ -15,12 +15,15 @@ import Animated, {
   ReduceMotion,
 } from "react-native-reanimated";
 import Svg, { Path, Circle } from "react-native-svg";
-import { colors as c, tokens, motion } from "./theme";
+import { tokens, motion } from "./theme";
+import { useColors } from "./appearance";
 
 export function Label({ style, ...props }: TextProps) {
+  const styles = useUiStyles();
   return <Text {...props} style={[styles.text, style]} />;
 }
 export function Heading({ children }: React.PropsWithChildren) {
+  const styles = useUiStyles();
   return (
     <Label accessibilityRole="header" style={styles.heading}>
       {children}
@@ -41,6 +44,7 @@ export function Page({
   action?: React.ReactNode;
   compact?: boolean;
 }>) {
+  const styles = useUiStyles();
   return (
     <ScrollView
       style={styles.page}
@@ -79,6 +83,8 @@ export function Button({
   loading?: boolean;
   secondary?: boolean;
 }) {
+  const c = useColors();
+  const styles = useUiStyles();
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
@@ -153,20 +159,15 @@ const paths: Record<IconName, string> = {
   target:
     "M12 3v3m0 12v3M3 12h3m12 0h3M19 12a7 7 0 1 1-14 0 7 7 0 0 1 14 0zM14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0z",
 };
-export function Icon({
-  name,
-  color = c.ice,
-}: {
-  name: IconName;
-  color?: string;
-}) {
+export function Icon({ name, color }: { name: IconName; color?: string }) {
+  const c = useColors();
   return (
     <Svg
       width={22}
       height={22}
       viewBox="0 0 24 24"
       fill="none"
-      stroke={color}
+      stroke={color ?? c.ice}
       strokeWidth={1.7}
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -204,6 +205,8 @@ export function State({
   detail: string;
   retry?: () => void;
 }) {
+  const c = useColors();
+  const styles = useUiStyles();
   return (
     <View style={styles.state} accessibilityLiveRegion="polite">
       {kind === "loading" && <ActivityIndicator color={c.lime} />}
@@ -213,58 +216,69 @@ export function State({
     </View>
   );
 }
-export const styles = StyleSheet.create({
-  text: {
-    color: c.ice,
-    fontSize: 15,
-    lineHeight: 23,
-    fontFamily: tokens.font.body,
-  },
-  heading: {
-    fontFamily: tokens.font.display,
-    fontSize: 34,
-    lineHeight: 40,
-    letterSpacing: -1,
-    marginBottom: 24,
-  },
-  subheading: { fontFamily: tokens.font.display, fontSize: 22, lineHeight: 28 },
-  eyebrow: {
-    color: c.secondary,
-    fontSize: 12,
-    letterSpacing: 2,
-    marginBottom: 12,
-  },
-  page: { flex: 1, backgroundColor: c.ink },
-  content: { padding: 24, paddingBottom: 36, gap: 12 },
-  muted: { color: c.secondary },
-  button: {
-    minHeight: 52,
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    backgroundColor: c.lime,
-    borderRadius: tokens.radius.button,
-    justifyContent: "center",
-    marginVertical: 6,
-  },
-  secondaryButton: {
-    backgroundColor: c.navy,
-    borderColor: c.line,
-    borderWidth: 1,
-  },
-  state: { paddingVertical: 28, gap: 12 },
-  row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 18,
-    borderBottomWidth: 1,
-    borderColor: c.line,
-  },
-  metric: {
-    fontFamily: tokens.font.display,
-    fontSize: 62,
-    lineHeight: 72,
-    fontVariant: ["tabular-nums"],
-  },
-});
+export function useUiStyles() {
+  const c = useColors();
+  return React.useMemo(
+    () =>
+      StyleSheet.create({
+        text: {
+          color: c.ice,
+          fontSize: 15,
+          lineHeight: 23,
+          fontFamily: tokens.font.body,
+        },
+        heading: {
+          fontFamily: tokens.font.display,
+          fontSize: 34,
+          lineHeight: 40,
+          letterSpacing: -1,
+          marginBottom: 24,
+        },
+        subheading: {
+          fontFamily: tokens.font.display,
+          fontSize: 22,
+          lineHeight: 28,
+        },
+        eyebrow: {
+          color: c.secondary,
+          fontSize: 12,
+          letterSpacing: 2,
+          marginBottom: 12,
+        },
+        page: { flex: 1, backgroundColor: c.ink },
+        content: { padding: 24, paddingBottom: 36, gap: 12 },
+        muted: { color: c.secondary },
+        button: {
+          minHeight: 52,
+          paddingVertical: 14,
+          paddingHorizontal: 20,
+          backgroundColor: c.lime,
+          borderRadius: tokens.radius.button,
+          justifyContent: "center",
+          marginVertical: 6,
+        },
+        secondaryButton: {
+          backgroundColor: c.navy,
+          borderColor: c.line,
+          borderWidth: 1,
+        },
+        state: { paddingVertical: 28, gap: 12 },
+        row: {
+          flexDirection: "row",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 12,
+          paddingVertical: 18,
+          borderBottomWidth: 1,
+          borderColor: c.line,
+        },
+        metric: {
+          fontFamily: tokens.font.display,
+          fontSize: 62,
+          lineHeight: 72,
+          fontVariant: ["tabular-nums"],
+        },
+      }),
+    [c],
+  );
+}

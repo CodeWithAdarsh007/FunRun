@@ -59,7 +59,11 @@ export default function You() {
       }
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <Avatar name={social?.profile.name ?? profile?.name} size={62} />
+        <Avatar
+          athlete={owner ?? undefined}
+          name={social?.profile.name ?? profile?.name}
+          size={62}
+        />
         <View style={{ flex: 1 }}>
           <Label style={{ fontSize: 22 }}>
             {demo

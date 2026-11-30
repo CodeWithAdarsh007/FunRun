@@ -5,7 +5,8 @@ import { router } from "expo-router";
 import Constants from "expo-constants";
 import * as Location from "expo-location";
 import { Button, Label, Page } from "../src/ui";
-import { colors } from "../src/theme";
+
+import { useColors } from "../src/appearance";
 import { useSession } from "../src/session";
 import { supabase, useAuth } from "../src/auth";
 import { CaptureSetting } from "../src/conquest/ui";
@@ -48,6 +49,7 @@ function Toggle({
   );
 }
 export default function Settings() {
+  const colors = useColors();
   const { session } = useAuth();
   const { haptics, setHaptics, reduced, setReduced, demo, setDemo } =
     useSession();
@@ -179,6 +181,11 @@ export default function Settings() {
           )}
         </Section>
         <Section title="Appearance">
+          <Tabs
+            values={["Light", "Dark", "System"] as const}
+            value={prefs.appearance}
+            onChange={(appearance) => update({ appearance })}
+          />
           <Toggle label="Reduce motion" value={reduced} onChange={setReduced} />
           <Toggle
             label="Haptic feedback"

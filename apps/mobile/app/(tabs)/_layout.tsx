@@ -4,12 +4,14 @@ import { Redirect, router, Tabs, usePathname } from "expo-router";
 import { Pressable } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Dock } from "../../src/Dock";
-import { colors } from "../../src/theme";
+
+import { useColors } from "../../src/appearance";
 import { Label } from "../../src/ui";
 import { useSession } from "../../src/session";
 import { useConquest } from "../../src/conquest/context";
 
 export default function TabLayout() {
+  const colors = useColors();
   const { demo } = useSession();
   const { gate } = useAuth();
   const path = usePathname();

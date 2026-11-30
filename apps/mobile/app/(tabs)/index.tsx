@@ -3,7 +3,8 @@ import { Pressable, ScrollView, View } from "react-native";
 import { router } from "expo-router";
 import { BrandLogo } from "../../src/BrandLogo";
 import { Icon, Label } from "../../src/ui";
-import { colors as c, tokens } from "../../src/theme";
+import { tokens } from "../../src/theme";
+import { useColors } from "../../src/appearance";
 import { useConquest } from "../../src/conquest/context";
 import { formatArea } from "../../src/conquest/geometry";
 import { useProfile } from "../../src/fitness/use-profile";
@@ -21,6 +22,7 @@ import { useSocial } from "../../src/social/context";
 import { clock } from "../../src/running/model";
 
 export default function Home() {
+  const c = useColors();
   const { facts, loaded, error, owner } = useFitness();
   const {
     prefs: { units },
@@ -79,7 +81,7 @@ export default function Home() {
               justifyContent: "center",
             }}
           >
-            <Avatar name={name} size={38} />
+            <Avatar athlete={owner ?? undefined} name={name} size={38} />
           </Pressable>
         </View>
       </View>

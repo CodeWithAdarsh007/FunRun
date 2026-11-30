@@ -14,8 +14,9 @@ import {
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { ZoomIn, ReduceMotion } from "react-native-reanimated";
-import { Button, Heading, Label, Page, styles } from "../src/ui";
-import { colors as c } from "../src/theme";
+import { Button, Heading, Label, Page, useUiStyles } from "../src/ui";
+
+import { useColors } from "../src/appearance";
 import RunningMap from "../src/maps/RunningMap";
 import { shareCard } from "../src/running/activity-share";
 import { StoryCard } from "../src/running/StoryCard";
@@ -69,6 +70,8 @@ import {
 } from "../src/running/model";
 
 export default function RecordActivity() {
+  const c = useColors();
+  const styles = useUiStyles();
   const game = useConquest();
   const social = useSocial();
   const { session, loading } = useAuth();

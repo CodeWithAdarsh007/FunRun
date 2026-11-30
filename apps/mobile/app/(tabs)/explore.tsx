@@ -10,7 +10,8 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import BottomSheet, { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { useReducedMotion } from "react-native-reanimated";
 import { Button, Label } from "../../src/ui";
-import { colors as c } from "../../src/theme";
+
+import { useColors } from "../../src/appearance";
 import { demoAllowed, useSession } from "../../src/session";
 import { DemoMap } from "../../src/maps/DemoMap";
 import { demoTerritories, closedTerritory } from "../../src/demo/fixtures";
@@ -30,6 +31,7 @@ import {
   useViewportTerritories,
 } from "../../src/conquest/ui";
 export default function Explore() {
+  const c = useColors();
   const { demo, setDemo } = useSession();
   const { prefs, update } = usePreferences();
   const [layers, setLayers] = useState(false);

@@ -11,10 +11,13 @@ import { useSession } from "../src/session";
 import { useGame } from "../src/demo/context";
 import { distanceFor, type Scenario } from "../src/demo/game";
 import { demoTerritories } from "../src/demo/fixtures";
-import { Button, Label, Page, styles } from "../src/ui";
-import { colors as c } from "../src/theme";
+import { Button, Label, Page, useUiStyles } from "../src/ui";
+
+import { useColors } from "../src/appearance";
 import { FinishMark } from "../src/demo/FinishMark";
 export default function Activity() {
+  const c = useColors();
+  const styles = useUiStyles();
   const { demo, pulse, reduced } = useSession();
   const [s, dispatch] = useGame();
   const [confirm, setConfirm] = useState(false);

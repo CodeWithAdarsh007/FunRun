@@ -8,7 +8,8 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { Icon, Label, type IconName } from "./ui";
-import { colors as c, motion } from "./theme";
+import { motion } from "./theme";
+import { useColors } from "./appearance";
 import { useSession } from "./session";
 
 const destinations: { name: string; label: string; icon: IconName }[] = [
@@ -20,6 +21,7 @@ const destinations: { name: string; label: string; icon: IconName }[] = [
   { name: "you", label: "You", icon: "you" },
 ];
 export function Dock({ state, navigation }: BottomTabBarProps) {
+  const c = useColors();
   const insets = useSafeAreaInsets();
   const { pulse, reduced } = useSession();
   const [width, setWidth] = useState(0);
@@ -46,7 +48,7 @@ export function Dock({ state, navigation }: BottomTabBarProps) {
       }}
     >
       <View
-        style={s.dock}
+        style={[s.dock, { backgroundColor: c.navy }]}
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       >
         {destinations.map((item) => {
@@ -87,7 +89,10 @@ export function Dock({ state, navigation }: BottomTabBarProps) {
             </Pressable>
           );
         })}
-        <Animated.View pointerEvents="none" style={[s.indicator, indicator]} />
+        <Animated.View
+          pointerEvents="none"
+          style={[s.indicator, { backgroundColor: c.lime }, indicator]}
+        />
       </View>
     </View>
   );
@@ -96,7 +101,6 @@ const s = StyleSheet.create({
   dock: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: c.navy,
     borderRadius: 22,
     paddingBottom: 4,
   },
@@ -111,11 +115,11 @@ const s = StyleSheet.create({
     height: 34,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: c.lime,
+    backgroundColor: "#C7FF4A",
     borderRadius: 16,
   },
   goText: {
-    color: c.ink,
+    color: "#07111F",
     fontFamily: "SpaceGrotesk_700Bold",
     fontStyle: "italic",
     fontSize: 16,
@@ -127,6 +131,5 @@ const s = StyleSheet.create({
     width: 14,
     height: 2,
     borderRadius: 2,
-    backgroundColor: c.lime,
   },
 });

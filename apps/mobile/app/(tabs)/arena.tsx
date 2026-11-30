@@ -1,9 +1,10 @@
 import React, { useState } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
-import { Button, Label, Page, State, styles } from "../../src/ui";
+import { Button, Label, Page, State, useUiStyles } from "../../src/ui";
 import { useSession } from "../../src/session";
-import { colors as c } from "../../src/theme";
+
+import { useColors } from "../../src/appearance";
 
 import { useGame } from "../../src/demo/context";
 import { useConquest } from "../../src/conquest/context";
@@ -15,6 +16,8 @@ import {
 import { formatArea } from "../../src/conquest/geometry";
 import { ConquestPractice } from "../../src/conquest/Practice";
 export default function Arena() {
+  const c = useColors();
+  const styles = useUiStyles();
   const [s] = useGame();
   const { demo } = useSession();
   const [tab, setTab] = useState<"incoming" | "outgoing">("incoming");

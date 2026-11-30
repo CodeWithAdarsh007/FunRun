@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { View } from "react-native";
-import { Label, styles } from "../ui";
-import { colors } from "../theme";
+import { Label, useUiStyles } from "../ui";
+
+import { useColors } from "../appearance";
 import { clock } from "../running/model";
 import { Bars, Metric, Section, Tabs } from "./ui";
 import {
@@ -24,6 +25,8 @@ export function Analytics({
   units: Units;
   largest?: number;
 }) {
+  const colors = useColors();
+  const styles = useUiStyles();
   const [period, setPeriod] = useState<Period>("Week");
   const view = fitness(facts, period);
   const rec = records(view.selected);

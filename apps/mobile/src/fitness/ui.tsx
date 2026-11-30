@@ -1,8 +1,16 @@
-import React from "react";
-import { Pressable, TextInput, View, type TextInputProps } from "react-native";
+import React, { useState } from "react";
+import { useAvatar } from "./avatar";
+import {
+  Image,
+  Pressable,
+  TextInput,
+  View,
+  type TextInputProps,
+} from "react-native";
 import { router } from "expo-router";
-import { Label, Icon, styles, type IconName } from "../ui";
-import { colors as c } from "../theme";
+import { Label, Icon, useUiStyles, type IconName } from "../ui";
+
+import { useColors } from "../appearance";
 import { RouteInk } from "../running/RouteInk";
 import { statistics } from "../running/model";
 import { distanceLabel, paceLabel, type Fact, type Units } from "./model";
@@ -45,6 +53,7 @@ export function CompactAction({
   disabled?: boolean;
   secondary?: boolean;
 }) {
+  const c = useColors();
   return (
     <Pressable
       accessibilityRole="button"
@@ -65,7 +74,22 @@ export function CompactAction({
     </Pressable>
   );
 }
-export function Avatar({ name, size = 42 }: { name?: string; size?: number }) {
+
+export function Avatar({
+  name,
+  size = 42,
+  athlete,
+  photo,
+}: {
+  name?: string;
+  size?: number;
+  athlete?: string;
+  photo?: string;
+}) {
+  const c = useColors();
+  const { record } = useAvatar(athlete);
+  const uri = photo ?? record?.uri;
+  const [failed, fail] = useState<string>();
   const letters = name
     ?.trim()
     .split(/\s+/)
@@ -83,7 +107,17 @@ export function Avatar({ name, size = 42 }: { name?: string; size?: number }) {
         justifyContent: "center",
       }}
     >
-      {letters ? (
+      {uri && failed !== uri ? (
+        <Image
+          accessibilityIgnoresInvertColors
+          source={{ uri }}
+          resizeMode="cover"
+          onError={() => {
+            fail(uri);
+          }}
+          style={{ width: size, height: size, borderRadius: size / 2 }}
+        />
+      ) : letters ? (
         <Label style={{ color: c.lime, fontSize: size * 0.28 }}>
           {letters}
         </Label>
@@ -100,6 +134,8 @@ export function Section({
   title: string;
   children: React.ReactNode;
 }) {
+  const c = useColors();
+  const styles = useUiStyles();
   return (
     <View
       style={{
@@ -126,6 +162,7 @@ export function Tabs<T extends string>({
   value: T;
   onChange: (v: T) => void;
 }) {
+  const c = useColors();
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
       {values.map((s) => (
@@ -153,6 +190,7 @@ export function Tabs<T extends string>({
   );
 }
 export function Field(props: TextInputProps) {
+  const c = useColors();
   return (
     <TextInput
       {...props}
@@ -169,6 +207,7 @@ export function Field(props: TextInputProps) {
   );
 }
 export function Metric({ value, label }: { value: string; label: string }) {
+  const c = useColors();
   return (
     <View style={{ minWidth: 80, flexGrow: 1 }}>
       <Label
@@ -192,6 +231,7 @@ export function Bars({
   values: { label: string; value: number }[];
   units: Units;
 }) {
+  const c = useColors();
   const top = Math.max(1, ...values.map((v) => v.value));
   return (
     <View
@@ -239,6 +279,7 @@ export function ActivityRow({
   units: Units;
   archive?: boolean;
 }) {
+  const c = useColors();
   const { a, m } = item;
   const title = a.name || "Outdoor " + a.mode.toLowerCase();
   return (

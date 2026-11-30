@@ -3,7 +3,8 @@ import { View } from "react-native";
 import Svg, { Path, Polygon } from "react-native-svg";
 import { Button, Heading, Label } from "./ui";
 import { useSession, demoAllowed } from "./session";
-import { colors as c } from "./theme";
+
+import { useColors } from "./appearance";
 const pages = [
   [
     "Run or walk anywhere",
@@ -23,6 +24,7 @@ const pages = [
   ],
 ];
 export function Guide({ done }: { done: () => void }) {
+  const c = useColors();
   const [page, set] = useState(0);
   const { setDemo, complete } = useSession();
   const finish = (demo: boolean) => {

@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { Button, Label, styles } from "../ui";
-import { colors } from "../theme";
+import { Button, Label, useUiStyles } from "../ui";
+
+import { useColors } from "../appearance";
 
 const drawings = {
   Trail: "M20 76 L62 53 L96 69 L144 24 L193 35",
@@ -11,6 +12,8 @@ const drawings = {
 };
 
 export function ConquestPractice() {
+  const colors = useColors();
+  const styles = useUiStyles();
   const [kind, setKind] = useState<keyof typeof drawings>("Trail");
   const [captured, setCaptured] = useState(false);
   const [target, setTarget] = useState(1);

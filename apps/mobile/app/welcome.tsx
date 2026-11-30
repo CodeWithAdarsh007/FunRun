@@ -6,9 +6,11 @@ import { BrandLogo } from "../src/BrandLogo";
 import { useAuth } from "../src/auth";
 import { useSession } from "../src/session";
 import { Button, Label } from "../src/ui";
-import { colors as c } from "../src/theme";
+
+import { useColors } from "../src/appearance";
 
 export default function Welcome() {
+  const c = useColors();
   const { gate, enterGuest } = useAuth();
   const { complete } = useSession();
   const [error, setError] = useState("");

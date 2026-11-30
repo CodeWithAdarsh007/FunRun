@@ -4,8 +4,9 @@ import Animated, { FadeInDown, ReduceMotion } from "react-native-reanimated";
 import Storage from "@react-native-async-storage/async-storage";
 import type { GameplayReceipt } from "@funrun/shared";
 import { router } from "expo-router";
-import { Button, Icon, Label, styles } from "../ui";
-import { colors } from "../theme";
+import { Button, Icon, Label, useUiStyles } from "../ui";
+
+import { useColors } from "../appearance";
 import { formatArea } from "./geometry";
 import { distanceLabel, type Units } from "../fitness/model";
 
@@ -22,6 +23,8 @@ export function CaptureCelebration({
   distance: number;
   units: Units;
 }) {
+  const colors = useColors();
+  const styles = useUiStyles();
   const accepted =
     receipt?.status === "claimed" ||
     receipt?.status === "contested" ||

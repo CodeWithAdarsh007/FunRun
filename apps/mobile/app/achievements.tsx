@@ -2,12 +2,14 @@ import React from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Label, Page } from "../src/ui";
 import { router } from "expo-router";
-import { colors } from "../src/theme";
+
+import { useColors } from "../src/appearance";
 import { useFitness } from "../src/fitness/use-fitness";
 import { Badge, useAchievements } from "../src/fitness/achievements";
 import { useSocial } from "../src/social/context";
 
 export default function Achievements() {
+  const colors = useColors();
   const { facts } = useFitness();
   const badges = useAchievements(facts);
   const { social, enabled } = useSocial();

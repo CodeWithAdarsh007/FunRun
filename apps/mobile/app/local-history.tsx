@@ -2,12 +2,14 @@ import React, { useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Label, Page } from "../src/ui";
-import { colors } from "../src/theme";
+
+import { useColors } from "../src/appearance";
 import { useFitness } from "../src/fitness/use-fitness";
 import { usePreferences } from "../src/fitness/preferences";
 import { ActivityRow, Field, Section, Tabs } from "../src/fitness/ui";
 
 export default function LocalHistory() {
+  const colors = useColors();
   const { legacy } = useLocalSearchParams<{ legacy?: string }>();
   const archive = legacy === "yes";
   const { facts, loaded, error, owner } = useFitness(archive);

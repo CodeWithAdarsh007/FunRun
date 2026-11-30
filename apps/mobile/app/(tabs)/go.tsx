@@ -1,16 +1,19 @@
 import React, { useState } from "react";
 import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, Label, Page, State, styles } from "../../src/ui";
+import { Button, Label, Page, State, useUiStyles } from "../../src/ui";
 import { useSession } from "../../src/session";
 import { demoTerritories } from "../../src/demo/fixtures";
-import { colors as c } from "../../src/theme";
+
+import { useColors } from "../../src/appearance";
 
 import { useGame } from "../../src/demo/context";
 import { distanceFor } from "../../src/demo/game";
 import RunningMap from "../../src/maps/RunningMap";
 import { CaptureSetting, ChallengeSetup } from "../../src/conquest/ui";
 export default function Go() {
+  const c = useColors();
+  const styles = useUiStyles();
   const { demo, pulse } = useSession();
   const { territory: id } = useLocalSearchParams<{ territory?: string }>();
   const territory = demo ? demoTerritories.find((t) => t.id === id) : undefined;

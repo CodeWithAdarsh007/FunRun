@@ -3,11 +3,13 @@ import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Label, Page } from "../src/ui";
-import { colors } from "../src/theme";
+
+import { useColors } from "../src/appearance";
 import { useInbox } from "../src/social/inbox";
 import { useSocial } from "../src/social/context";
 
 export default function Notifications() {
+  const colors = useColors();
   const inbox = useInbox();
   const { refresh } = useSocial();
   return (

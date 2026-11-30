@@ -3,9 +3,11 @@ import Storage from "@react-native-async-storage/async-storage";
 import { mapStyles, type MapStyle } from "../maps/styles";
 import type { Units } from "./model";
 
+export type AppearanceMode = "Light" | "Dark" | "System";
 type Countdown = 0 | 3 | 5 | 10;
 const initial = {
   units: "km" as Units,
+  appearance: "Dark" as AppearanceMode,
   countdown: 3 as Countdown,
   style: "Default" as MapStyle,
   territories: true,
@@ -29,6 +31,10 @@ export function PreferencesProvider({ children }: React.PropsWithChildren) {
         if (!live || !json) return;
         const p = JSON.parse(json) as Partial<Prefs>;
         set({
+          appearance:
+            p.appearance === "Light" || p.appearance === "System"
+              ? p.appearance
+              : "Dark",
           units: p.units === "mi" ? "mi" : "km",
           countdown:
             p.countdown === 0 || p.countdown === 5 || p.countdown === 10

@@ -12,7 +12,8 @@ import { Manrope_500Medium } from "@expo-google-fonts/manrope/500Medium";
 import { Manrope_700Bold } from "@expo-google-fonts/manrope/700Bold";
 import { AuthProvider, useAuth } from "../src/auth";
 import { SessionProvider } from "../src/session";
-import { colors } from "../src/theme";
+
+import { AppearanceProvider, lightColors, useColors } from "../src/appearance";
 import { Splash } from "../src/Splash";
 import { ConquestProvider } from "../src/conquest/context";
 import { PreferencesProvider } from "../src/fitness/preferences";
@@ -29,6 +30,16 @@ function StartupSplash({ fontsReady }: { fontsReady: boolean }) {
 }
 
 export default function Root() {
+  return (
+    <PreferencesProvider>
+      <AppearanceProvider>
+        <AppShell />
+      </AppearanceProvider>
+    </PreferencesProvider>
+  );
+}
+function AppShell() {
+  const colors = useColors();
   const [loaded, error] = useFonts({
     SpaceGrotesk_700Bold,
     Manrope_500Medium,
@@ -49,21 +60,21 @@ export default function Root() {
         <SafeAreaProvider>
           <AuthProvider>
             <SessionProvider>
-              <PreferencesProvider>
-                <ConquestProvider>
-                  <SocialProvider>
-                    <StatusBar style="light" />
-                    <Stack
-                      screenOptions={{
-                        headerShown: false,
-                        contentStyle: { backgroundColor: colors.ink },
-                        animation: "none",
-                      }}
-                    />
-                    <StartupSplash fontsReady={loaded || !!error} />
-                  </SocialProvider>
-                </ConquestProvider>
-              </PreferencesProvider>
+              <ConquestProvider>
+                <SocialProvider>
+                  <StatusBar
+                    style={colors === lightColors ? "dark" : "light"}
+                  />
+                  <Stack
+                    screenOptions={{
+                      headerShown: false,
+                      contentStyle: { backgroundColor: colors.ink },
+                      animation: "none",
+                    }}
+                  />
+                  <StartupSplash fontsReady={loaded || !!error} />
+                </SocialProvider>
+              </ConquestProvider>
             </SessionProvider>
           </AuthProvider>
         </SafeAreaProvider>

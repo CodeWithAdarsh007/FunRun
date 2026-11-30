@@ -2,12 +2,14 @@ import React from "react";
 import { Redirect, router, usePathname } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Page, Label } from "../../src/ui";
-import { colors } from "../../src/theme";
+
+import { useColors } from "../../src/appearance";
 import { Guide } from "../../src/Guide";
 import { useSession } from "../../src/session";
 import { useGame } from "../../src/demo/context";
 
 export default function Flow() {
+  const colors = useColors();
   const screen = usePathname().split("/").pop() ?? "";
   const { demo } = useSession();
   const [s] = useGame();

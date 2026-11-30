@@ -29,7 +29,7 @@ const config: ExpoConfig = {
   scheme: brand.scheme,
   version: "0.1.0",
   orientation: "portrait",
-  userInterfaceStyle: "dark",
+  userInterfaceStyle: "automatic",
   icon: "../../assets/branding/funrun-icon.png",
   plugins: [
     "expo-router",
@@ -38,6 +38,14 @@ const config: ExpoConfig = {
     "expo-sqlite",
     "expo-sharing",
     "expo-notifications",
+    [
+      "expo-image-picker",
+      {
+        photosPermission: "Allow FunRun to choose a profile photo.",
+        cameraPermission: "Allow FunRun to take a profile photo.",
+        microphonePermission: false,
+      },
+    ],
     [
       "expo-location",
       {
