@@ -10,14 +10,14 @@ FunRun records outdoor runs and walks, builds personal fitness analytics from sa
 | --- | --- |
 | Home | See weekly distance, moving time, activity count and streak, seven days of activity, owned ground and the latest saved activities. New athletes can start through GO. |
 | Explore | Browse real Mapbox maps, switch layers, and select nearby territory |
-| Arena | Review owned ground, attack attempts, defense deadlines, results and the area leaderboard |
+| Arena | Join recurring community challenges, manage territories and battles, and view the verified territory leaderboard |
 | GO | Start a run or walk with a fresh GPS fix, pause or resume, and save a local activity |
 | Crew | Find discoverable athletes, manage friend requests, and view shared summaries |
 | You | Review activity history, trends, personal records, badges and territory |
 
 Activities are private by default. Friend sharing publishes an optional statistics-only summary. An exact route can be included separately in the native story image. Opting into territory capture sends measured GPS evidence for server validation and makes the captured territory boundary visible to other players.
 
-The Appearance setting offers Dark, Light and System. Dark remains the default. Tap an authorized profile photo to open the full-size image with pinch and double-tap zoom. Photos use private Supabase Storage. Permanent account deletion is deployed and passed a hosted disposable-account test. General access is switched off pending owner release.
+The Appearance setting offers Dark, Light and System. Dark remains the default. The Home avatar opens You. Tap an authorized photo on a profile to open the full-size viewer. Eligible email/password accounts can permanently delete their account in You → Settings → Account & Security.
 
 ## Run locally
 
@@ -36,10 +36,10 @@ The disposable database checks use an optional local test runtime. Installation 
 
 ## Hosted setup
 
-Apply the database migrations in order to a new Supabase project. [Migration 009](database/migrations/202611300009_private_avatars.sql) configures private photos. [Migration 010](database/migrations/202611300010_account_deletion.sql) adds leaderboard avatar authorization and account cleanup. Keep the existing `funrun-resolve-defense` Cron job active. The [Task 010 report](docs/TASK_010_ACCOUNT_AND_AVATAR_REPORT.md) records the hosted deletion release status and commands.
+Apply the database migrations in order to a new Supabase project. The hosted FunRun project is on [migration 011](database/migrations/202611300011_community_challenges.sql), which adds the challenge catalog and private participation. Territory challenge progress comes from verified gameplay events. Fitness challenge progress is calculated from accepted GPS data on the device. Keep the existing `funrun-resolve-defense` Cron job active. The [Task 011 report](docs/TASK_011_FINAL_EXPERIENCE_REPORT.md) records verification and release commands.
 
 ## Android and verification
 
-The signed ARM64 standalone APK is stored locally at `artifacts/final/FunRun.apk`. The previous APK is preserved at `artifacts/final/FunRun-task009-fallback.apk`. The Task 010 build passed in-place installation, cold launch without Metro, loading a saved hosted avatar, and closing the viewer on a physical Android phone. Previous verification is recorded in the [Task 009 report](docs/TASK_009_FINAL_POLISH_REPORT.md).
+The signed ARM64 standalone APK is stored locally at `artifacts/final/FunRun.apk`. The previous APK is preserved at `artifacts/final/FunRun-task010-fallback.apk`. [Task 011 verification](docs/TASK_011_FINAL_EXPERIENCE_REPORT.md) covers the app, hosted services and physical Android.
 
 [Product direction and territory rules](docs/PRODUCT_DIRECTION_V3.md) · [Architecture](docs/ARCHITECTURE.md) · [Testing](docs/TESTING.md)

@@ -117,3 +117,11 @@ No real authentication, GPS, production territories, earned XP, ownership valida
 - In progress. Submission handoff with general account deletion switched off.
 - Blocked. General deletion availability requires owner authorization to enable it after disposable-account verification.
 - Planned. Enable deletion for eligible accounts after the owner approves the general release. [Task 010 report](TASK_010_ACCOUNT_AND_AVATAR_REPORT.md)
+
+## Task 011 final experience
+
+- Implemented. Home avatar tab navigation, compact inbox refresh and pull-to-refresh, seven recurring Arena challenges, preserved territory and ranking sections, completion badges and general account deletion release.
+- Tested. 47 mobile tests, workspace TypeScript, affected lint, disposable PostGIS, browser fixtures, hosted challenge participation and verified-event completion, nondestructive hosted deletion availability and in-place Android smoke tests.
+- In progress. Product owner demo recording.
+- Blocked. No implementation blockers in the requested scope.
+- Planned. Repeat outdoor recording and screen-off field tests in the next field-testing pass. [Task 011 report](TASK_011_FINAL_EXPERIENCE_REPORT.md)
