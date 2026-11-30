@@ -1,6 +1,6 @@
 import React from "react";
 import Svg, { Polyline } from "react-native-svg";
-import type { Sample } from "./model";
+import { drawableRouteLines, type Sample } from "./model";
 export function RouteInk({
   lines,
   height = 180,
@@ -8,7 +8,7 @@ export function RouteInk({
   lines: Sample[][];
   height?: number | "100%";
 }) {
-  const paths = lines.filter((line) => line.length > 1);
+  const paths = drawableRouteLines(lines);
   const points = paths.flat();
   if (!points.length) return null;
   const origin = points[0],

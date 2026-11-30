@@ -11,6 +11,12 @@ export async function locate(): Promise<Sample> {
   await enable();
   throw Error("Location unavailable");
 }
+export async function watchReadiness(
+  _onFix: (fix: Sample) => void,
+  _onError: (error: Error) => void,
+): Promise<() => void> {
+  throw Error("Live location recording is unavailable on this platform.");
+}
 export async function running(_background: boolean) {
   return false;
 }

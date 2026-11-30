@@ -4,7 +4,7 @@
 
 FunRun records outdoor runs and walks, builds personal fitness analytics from saved activity, and offers optional real-world territory competition. Free recording and local history are available to guests and work without a connection.
 
-[Download FunRun for Android](https://github.com/CodewithYash2211/FunRun/releases/download/v1.0.0/FunRun.apk) · [Release notes](https://github.com/CodewithYash2211/FunRun/releases/tag/v1.0.0)
+[Download FunRun v1.0.1 for Android](https://github.com/CodewithYash2211/FunRun/releases/download/v1.0.1/FunRun.apk) · [Release notes](https://github.com/CodewithYash2211/FunRun/releases/tag/v1.0.1)
 
 ## Screenshots
 
@@ -27,19 +27,21 @@ Activities are private by default. Friend sharing publishes an optional statisti
 
 The Android app supports a start countdown, GPS route recording with pause and resume, screen-off recording, local history and native story-image sharing. The notification inbox covers friend requests, territory events, deadline reminders and achievements.
 
+v1.0.1 keeps GPS readiness current through setup and countdown. Pause and Resume use separate measured recording windows, so movement during a pause contributes zero distance, moving time or territory progress. The live **Avg. pace** display waits until enough movement has been measured.
+
 The Appearance setting offers Dark, Light and System. Dark remains the default. The Home avatar opens You. Tap an authorized photo on a profile to open the full-size viewer. Eligible email/password accounts can permanently delete their account in You → Settings → Account & Security.
 
 ## Install on Android
 
 The standalone APK supports ARM64 Android devices. It includes its JavaScript bundle and runs without Metro or a computer.
 
-1. On your phone, download [FunRun.apk](https://github.com/CodewithYash2211/FunRun/releases/download/v1.0.0/FunRun.apk).
+1. On your phone, download [FunRun.apk](https://github.com/CodewithYash2211/FunRun/releases/download/v1.0.1/FunRun.apk).
 2. Open the APK. If Android asks, allow APK installation for the browser or file manager you used, then tap **Install**.
 3. Open FunRun. Sign in for hosted challenges, friends and territory play, or continue as a guest to record an activity. Grant location access when starting a run or walk. Screen-off recording uses the app's Android background location controls.
 
 With an authorized phone connected over USB, you can install the downloaded file from its folder with `adb install -r FunRun.apk`. This also updates a compatible existing FunRun installation in place.
 
-APK SHA-256 `54ae1614a691cb8436d6a3495126562913081c587ae811092306b17c078d9bc2`
+APK SHA-256 `e45ac30f9f6d4eaf08cef66794bd65f8fe1445cf987722a38703e679f4738a41`
 
 ## Run locally
 
@@ -63,5 +65,7 @@ Apply the database migrations in order to a new Supabase project. The hosted Fun
 ## Verification
 
 [Task 011 verification](docs/TASK_011_FINAL_EXPERIENCE_REPORT.md) records the physical Android cold launch, hosted challenge and account checks, 47 mobile tests, TypeScript, lint and PostGIS checks.
+
+For v1.0.1, the owner confirmed outdoor recording startup and pause/resume on Android. The hotfix also passed 42 focused mobile tests, TypeScript, lint, PostGIS and browser checks. Separate outdoor checks for screen-off pause/resume and native story-image export are pending.
 
 [Product direction and territory rules](docs/PRODUCT_DIRECTION_V3.md) · [Architecture](docs/ARCHITECTURE.md) · [Testing](docs/TESTING.md)

@@ -125,3 +125,11 @@ No real authentication, GPS, production territories, earned XP, ownership valida
 - In progress. Product owner demo recording.
 - Blocked. No implementation blockers in the requested scope.
 - Planned. Repeat outdoor recording and screen-off field tests in the next field-testing pass. [Task 011 report](TASK_011_FINAL_EXPERIENCE_REPORT.md)
+
+## GPS startup and pause/resume hotfix
+
+- Implemented. Setup keeps a live readiness stream through the countdown. Pause and Resume use the tap timestamps to close and reopen measured windows while keeping the collector attached. Maps and story cards share the same selection of drawable measured lines. Live average pace appears after 25 m and five moving seconds.
+- Tested. Workspace TypeScript, affected lint, 42 focused mobile tests, disposable PostGIS and browser fixtures passed. The combined ARM64 APK installed in place and cold-launched on the connected phone with zero fresh FunRun fatal log entries. The owner confirmed recording startup and pause/resume on a real outdoor activity.
+- In progress. Separate outdoor screen-off pause/resume and native story-image export checks.
+- Blocked. No publication blockers after owner field confirmation.
+- Planned. Track the remaining field cases separately from the v1.0.1 release.

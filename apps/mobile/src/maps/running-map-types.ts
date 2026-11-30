@@ -1,4 +1,4 @@
-import type { Sample } from "../running/model";
+import { drawableRouteLines, type Sample } from "../running/model";
 import type { TerritoryBounds } from "@funrun/shared";
 import type { TerritoryOverlay } from "../conquest/geometry";
 export interface MapProps {
@@ -11,6 +11,17 @@ export interface MapProps {
   cameraTarget?: { center: [number, number]; zoom: number };
 }
 export const indiaCenter: [number, number] = [79, 22];
+
+export function activityRouteGeometry(
+  lines: Sample[][],
+): GeoJSON.MultiLineString {
+  return {
+    type: "MultiLineString",
+    coordinates: drawableRouteLines(lines).map((line) =>
+      line.map((p) => [p.longitude, p.latitude]),
+    ),
+  };
+}
 
 export function activityEndpoints(
   lines: Sample[][],

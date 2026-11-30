@@ -252,6 +252,9 @@ export function statistics(a: Activity, now = Date.now()) {
     gain: hasAltitude ? gain : null,
   };
 }
+export function drawableRouteLines(lines: Sample[][]) {
+  return lines.filter((line) => line.length > 1);
+}
 export const clock = (time: number | null) =>
   time === null || !Number.isFinite(time) || time < 0
     ? "--"

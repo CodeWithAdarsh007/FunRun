@@ -5,6 +5,7 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { Label } from "../ui";
 import {
   activityEndpoints,
+  activityRouteGeometry,
   indiaCenter,
   type MapProps,
 } from "./running-map-types";
@@ -199,12 +200,7 @@ export default function RunningMap({
     if (status !== "ready" || !map.current) return;
     (
       map.current.getSource("run") as mapboxgl.GeoJSONSource | undefined
-    )?.setData({
-      type: "MultiLineString",
-      coordinates: lines
-        .filter((l) => l.length > 1)
-        .map((l) => l.map((p) => [p.longitude, p.latitude])),
-    });
+    )?.setData(activityRouteGeometry(lines));
     (
       map.current.getSource("activity-endpoints") as
         mapboxgl.GeoJSONSource | undefined

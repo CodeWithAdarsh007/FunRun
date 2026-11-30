@@ -3,6 +3,7 @@ import { View, Pressable } from "react-native";
 import { Label } from "../ui";
 import {
   activityEndpoints,
+  activityRouteGeometry,
   indiaCenter,
   type MapProps,
 } from "./running-map-types";
@@ -206,12 +207,7 @@ export default function RunningMap({
         )}
         <ShapeSource
           id={historical ? "history" : "route"}
-          shape={{
-            type: "MultiLineString",
-            coordinates: lines
-              .filter((l) => l.length > 1)
-              .map((l) => l.map((p) => [p.longitude, p.latitude])),
-          }}
+          shape={activityRouteGeometry(lines)}
         >
           <LineLayer
             id="activity-line"

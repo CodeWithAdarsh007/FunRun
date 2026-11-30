@@ -40,6 +40,20 @@ export async function locate(): Promise<Sample> {
     ),
   );
 }
+export async function watchReadiness(
+  onFix: (fix: Sample) => void,
+  onError: (error: Error) => void,
+) {
+  const source = service();
+  const subscription = source.watchPosition(
+    (fix) => onFix(sample(fix)),
+    (error) => {
+      if (error.code === 1) onError(locationError(error));
+    },
+    settings,
+  );
+  return () => source.clearWatch(subscription);
+}
 export async function enable(background = false) {
   if (background) throw Error("Screen-off recording requires the native app.");
   await locate();

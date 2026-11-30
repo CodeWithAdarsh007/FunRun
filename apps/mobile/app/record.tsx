@@ -12,6 +12,7 @@ import {
   AppState,
 } from "react-native";
 import { router, Stack, useLocalSearchParams } from "expo-router";
+import { useIsFocused } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { ZoomIn, ReduceMotion } from "react-native-reanimated";
 import { Button, Heading, Label, Page, useUiStyles } from "../src/ui";
@@ -38,25 +39,25 @@ import {
   metersPerUnit,
   paceLabel,
 } from "../src/fitness/model";
-import { runCountdown } from "../src/running/countdown";
+import {
+  setupReadiness,
+  waitForRecordingFix,
+  type ReadinessStatus,
+} from "../src/running/readiness";
 import { useSocial } from "../src/social/context";
 import { CaptureCelebration } from "../src/conquest/CaptureCelebration";
 import { Field } from "../src/fitness/ui";
 import {
   collect,
   enable,
-  locate,
   finalPosition,
-  authorizedPosition,
+  watchReadiness,
   stop,
   running,
 } from "../src/running/gps";
 import {
   clock,
   addSamples,
-  readyFix,
-  readinessAccuracy,
-  readinessAge,
   save,
   finish,
   pause,
@@ -66,8 +67,34 @@ import {
   type Activity,
   type Mode,
   type Goal,
-  type Sample,
 } from "../src/running/model";
+
+function waitForForeground(signal: AbortSignal) {
+  if (
+    AppState.currentState !== "background" &&
+    AppState.currentState !== "inactive"
+  )
+    return Promise.resolve();
+  return new Promise<void>((resolve, reject) => {
+    const finish = (error?: Error) => {
+      clearTimeout(timer);
+      subscription.remove();
+      signal.removeEventListener("abort", cancel);
+      if (error) reject(error);
+      else resolve();
+    };
+    const cancel = () => finish();
+    const timer = setTimeout(
+      () => finish(Error("Return to FunRun to start recording.")),
+      8000,
+    );
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") finish();
+    });
+    signal.addEventListener("abort", cancel, { once: true });
+    if (signal.aborted) cancel();
+  });
+}
 
 export default function RecordActivity() {
   const c = useColors();
@@ -77,6 +104,7 @@ export default function RecordActivity() {
   const { session, loading } = useAuth();
   const { pulse, reduced } = useSession();
   const { prefs, ready: preferencesReady } = usePreferences();
+  const focused = useIsFocused();
   const owner = session?.user.id ?? null;
   const { saved, archive } = useLocalSearchParams<{
     saved?: string;
@@ -97,51 +125,46 @@ export default function RecordActivity() {
       ? stored
       : null;
   const [count, setCount] = useState<number | null>(null);
+  const [startStatus, setStartStatus] = useState("");
   const [deleteSaved, setDeleteSaved] = useState(false);
   const [editing, setEditing] = useState(false);
   const countdownController = useRef<AbortController>(null);
+  const checkingPermissions = useRef(false);
+  const [foreground, setForeground] = useState(
+    AppState.currentState !== "background" &&
+      AppState.currentState !== "inactive",
+  );
   useEffect(() => {
     const listener = AppState.addEventListener("change", (state) => {
-      if (state === "background") countdownController.current?.abort();
+      setForeground(state !== "background" && state !== "inactive");
+      if (state === "background" && !checkingPermissions.current)
+        countdownController.current?.abort();
     });
     return () => {
       listener.remove();
       countdownController.current?.abort();
     };
   }, [owner]);
+  useEffect(() => {
+    if (!focused) countdownController.current?.abort();
+  }, [focused]);
   const [unit, setUnit] = useState<Goal["unit"] | null>(null),
     [target, setTarget] = useState(""),
     [name, setName] = useState("");
-  const [position, setPosition] = useState<Sample>(),
-    [ready, setReady] = useState("Location required"),
-    [error, setError] = useState("");
+  const [gpsStatus, setGpsStatus] = useState<ReadinessStatus>({
+    state: "searching",
+  });
+  const gps = useMemo(() => setupReadiness(watchReadiness, setGpsStatus), []);
+  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false),
     [showMap, map] = useState(false),
     [loaded, setLoaded] = useState(false);
   const [confirm, setConfirm] = useState(false);
   useEffect(() => {
-    if (saved) return;
-    let live = true;
-    void authorizedPosition()
-      .then((fix) => {
-        if (live && fix) {
-          setPosition(fix);
-          setReady(readyFix(fix) ? "GPS ready" : "Weak GPS · move outdoors");
-        }
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [saved]);
-  useEffect(() => {
-    if (!position || ready !== "GPS ready") return;
-    const timer = setTimeout(
-      () => setReady("GPS fix expired · check again"),
-      Math.max(0, position.timestamp + readinessAge - Date.now()),
-    );
-    return () => clearTimeout(timer);
-  }, [position, ready]);
+    if (!focused || !foreground || !loaded || !!a || !!saved || loading) return;
+    gps.start();
+    return () => gps.stop();
+  }, [focused, foreground, loaded, !!a, !!saved, loading, gps, owner]);
   const lock = useRef(false);
   const card = useRef<View>(null);
   const [withRoute, route] = useState(false);
@@ -233,54 +256,57 @@ export default function RecordActivity() {
     }
   };
   const exit = () => router.dismissTo("/(tabs)/go");
+  const authorizeStart = async (
+    backgroundRecording: boolean,
+    signal: AbortSignal,
+  ) => {
+    if (Platform.OS === "web") return;
+    checkingPermissions.current = true;
+    setStartStatus("Checking location permissions…");
+    try {
+      await enable(backgroundRecording);
+      if (!signal.aborted) await waitForForeground(signal);
+    } finally {
+      checkingPermissions.current = false;
+    }
+  };
   const begin = async () => {
     const value = Number(target);
     if (unit && (!Number.isFinite(value) || value <= 0))
       throw Error("Enter a positive goal or choose No goal.");
     const controller = new AbortController();
+    const { signal } = controller;
     countdownController.current = controller;
     try {
-      if (background) await enable(true);
-      const warm = readyFix(position) ? position : await locate();
-      if (controller.signal.aborted) return;
-      setPosition(warm);
-      if (!readyFix(warm))
-        throw Error(
-          `Wait for a fresh GPS fix within ${readinessAccuracy} m before starting.`,
-        );
-      const proceed = await runCountdown(
+      await authorizeStart(background, signal);
+      setStartStatus("Getting GPS signal...");
+      const ready = await waitForRecordingFix(
+        gps,
         prefs.countdown,
-        controller.signal,
+        signal,
         (tick) => {
-          if (!controller.signal.aborted) {
+          if (!signal.aborted) {
             setCount(tick);
             pulse();
           }
         },
+        () => setStartStatus("Getting GPS signal..."),
       );
-      if (!proceed || controller.signal.aborted) return;
-      const requested = Date.now();
-      const fix =
-        Platform.OS === "web" &&
-        prefs.countdown === 0 &&
-        readyFix(warm, requested)
-          ? warm
-          : await locate();
-      if (controller.signal.aborted) return;
-      setPosition(fix);
-      if (!readyFix(fix)) {
-        setReady("Weak GPS · move outdoors");
-        throw Error(
-          `Wait for a fresh GPS fix within ${readinessAccuracy} m before starting.`,
-        );
-      }
+      if (!ready || signal.aborted) return;
+      setStartStatus("Starting recording…");
+      let created = false;
       const session = await change((existing) => {
-        if (controller.signal.aborted) return existing;
+        if (signal.aborted) return existing;
         if (existing)
           throw Error("Finish the existing recording before starting another.");
+        const fix = gps.fresh(ready.cutoff);
+        if (!fix)
+          throw Error(
+            "GPS became unavailable before recording could start. Try again.",
+          );
         const initial = started(
           mode,
-          requested,
+          fix.timestamp,
           background,
           unit
             ? {
@@ -299,12 +325,17 @@ export default function RecordActivity() {
             challenge: game.selected?.ticket,
           };
         }
+        created = true;
         return addSamples(initial, [fix]);
       });
-      if (!session) return;
-      setCount(null);
-      game.clearSelection();
-      set(session);
+      if (!session || !created) return;
+      const cancelStart = async () => {
+        await change((d) => (d?.id === session.id ? null : d));
+      };
+      if (signal.aborted) {
+        await cancelStart();
+        return;
+      }
       try {
         await collect(session.id, session.background, () =>
           setError(
@@ -312,6 +343,11 @@ export default function RecordActivity() {
           ),
         );
       } catch {
+        await stop().catch(() => {});
+        if (signal.aborted) {
+          await cancelStart();
+          return;
+        }
         set(
           await change((d) =>
             d?.id === session.id ? pause(d, Date.now()) : d,
@@ -319,10 +355,24 @@ export default function RecordActivity() {
         );
         throw Error("GPS could not start. Check permissions and resume.");
       }
+      if (signal.aborted) {
+        await stop().catch(() => {});
+        await cancelStart();
+        return;
+      }
+      game.clearSelection();
+      set(session);
+    } catch (e) {
+      if (!signal.aborted) throw e;
     } finally {
       countdownController.current = null;
       setCount(null);
+      setStartStatus("");
     }
+  };
+  const cancelCountdown = () => {
+    countdownController.current?.abort();
+    setError("Recording start cancelled.");
   };
   const transition = (action: (d: Activity) => Activity | null) =>
     change((d) => (d && a?.id === d.id ? action(d) : d));
@@ -431,25 +481,38 @@ export default function RecordActivity() {
   const summary = a?.status === "finishing" || a?.status === "saved";
   const currentFix = a?.segments.at(-1)?.points.at(-1);
   const quality = !currentFix
-    ? "Waiting for first activity sample"
+    ? (a?.segments.length ?? 0) > 1
+      ? "Waiting for GPS fix after resume"
+      : "Waiting for first activity sample"
     : Date.now() - currentFix.timestamp > 15000
       ? "Last usable fix · check signal"
       : "GPS fix · " + Math.round(currentFix.accuracy ?? 0) + " m";
   const toggle = () =>
     void perform(async () => {
       if (!a) return;
+      const requested = Date.now();
       if (a.status === "recording") {
-        set(await transition((d) => pause(d, Date.now())));
-        await stop();
+        // Close the measured window at the tap. Keeping the collector warm
+        // lets the next window receive fixes immediately after Resume.
+        set(await transition((d) => pause(d, requested)));
       } else {
-        await enable(a.background);
-        await stop();
-        set(await transition((d) => resume(d, Date.now())));
+        const attached = await running(a.background);
+        if (!attached) {
+          await enable(a.background);
+          await stop();
+        }
+        const resumed = await transition((d) => resume(d, requested));
+        if (!resumed || resumed.status !== "recording") return;
+        set(resumed);
+        if (attached) return;
         try {
           await collect(a.id, a.background, () => setError("GPS interrupted."));
         } catch {
+          await stop().catch(() => {});
           set(await transition((d) => pause(d, Date.now())));
-          throw Error("Could not resume GPS.");
+          throw Error(
+            "Could not resume GPS. Check location settings and try Resume again.",
+          );
         }
       }
     });
@@ -503,7 +566,7 @@ export default function RecordActivity() {
           animationType="none"
           transparent={false}
           visible
-          onRequestClose={() => countdownController.current?.abort()}
+          onRequestClose={cancelCountdown}
         >
           <SafeAreaView
             style={{
@@ -532,10 +595,18 @@ export default function RecordActivity() {
                 {count === 0 ? "GO!" : count}
               </Label>
             </Animated.View>
+            {(count === 0 || gpsStatus.state !== "ready") && (
+              <Label
+                accessibilityLiveRegion="polite"
+                style={{ textAlign: "center" }}
+              >
+                {count === 0 ? startStatus : "Waiting for GPS signal..."}
+              </Label>
+            )}
             <Button
               label="Cancel countdown"
               secondary
-              onPress={() => countdownController.current?.abort()}
+              onPress={cancelCountdown}
             />
           </SafeAreaView>
         </Modal>
@@ -570,7 +641,7 @@ export default function RecordActivity() {
                 {a.mode.toLowerCase()}
               </Label>
               <Label style={{ fontSize: 13, color: c.secondary }}>
-                {a.status === "paused" ? "GPS paused" : quality}
+                {a.status === "paused" ? "Route paused" : quality}
               </Label>
             </View>
             <Pressable
@@ -620,7 +691,15 @@ export default function RecordActivity() {
               <Label>
                 {clock(result.elapsed)} elapsed · {clock(result.moving)} moving
               </Label>
-              <Label>{paceLabel(result.pace, prefs.units)} average</Label>
+              <Label>
+                Avg. pace ·{" "}
+                {paceLabel(
+                  result.distance >= 25 && result.moving >= 5
+                    ? result.pace
+                    : null,
+                  prefs.units,
+                )}
+              </Label>
               {a.goal && (
                 <Label style={{ color: c.secondary }}>
                   Goal:{" "}
@@ -722,7 +801,7 @@ export default function RecordActivity() {
         {loaded && !a && !saved && (
           <>
             <View style={{ height: 220 }}>
-              <RunningMap position={position} />
+              <RunningMap position={gpsStatus.position} />
             </View>
             <View style={{ flexDirection: "row", gap: 12 }}>
               {(["Run", "Walk"] as const).map((v) => (
@@ -734,27 +813,39 @@ export default function RecordActivity() {
                 />
               ))}
             </View>
-            <Label>
-              {busy ? "Acquiring location…" : ready}
-              {!busy && position?.accuracy != null
-                ? " · " + Math.round(position.accuracy) + " m accuracy"
-                : ""}
+            <Label accessibilityLiveRegion="polite">
+              {startStatus ||
+                (gpsStatus.state === "ready"
+                  ? `GPS ready · ${Math.round(gpsStatus.position?.accuracy ?? 0)} m accuracy`
+                  : gpsStatus.state === "weak"
+                    ? "Waiting for a stronger GPS signal · move outdoors"
+                    : (gpsStatus.message ?? "Getting GPS signal..."))}
               . Location records your route on this device.
             </Label>
-            <Button
-              secondary
-              label="Check GPS"
-              loading={busy}
-              onPress={() =>
-                void perform(async () => {
-                  const fix = await locate();
-                  setPosition(fix);
-                  setReady(
-                    readyFix(fix) ? "GPS ready" : "Weak GPS · move outdoors",
-                  );
-                })
-              }
-            />
+            {(gpsStatus.state === "unavailable" ||
+              gpsStatus.state === "weak") && (
+              <Button
+                secondary
+                label="Check GPS"
+                loading={busy}
+                onPress={() =>
+                  void perform(async () => {
+                    const controller = new AbortController();
+                    countdownController.current = controller;
+                    try {
+                      await authorizeStart(false, controller.signal);
+                      setStartStatus("Getting GPS signal...");
+                      await gps.wait(controller.signal);
+                    } catch (e) {
+                      if (!controller.signal.aborted) throw e;
+                    } finally {
+                      countdownController.current = null;
+                      setStartStatus("");
+                    }
+                  })
+                }
+              />
+            )}
             {!!error && Platform.OS !== "web" && (
               <Button
                 secondary

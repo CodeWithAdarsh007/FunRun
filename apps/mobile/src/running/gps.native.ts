@@ -14,16 +14,15 @@ const samples = (fixes: Location.LocationObject[]) =>
 Tasks.defineTask<{ locations: Location.LocationObject[] }>(
   task,
   async ({ data, error }) => {
+    // While paused, the collector can still deliver late pre-pause fixes.
+    // Only fixes measured inside a recording window reach the stored route.
     if (!error && data?.locations.length)
       await change((a) =>
         a?.background ? addSamples(a, samples(data.locations)) : a,
       );
   },
 );
-export async function enable(background = false) {
-  if (!(await Location.hasServicesEnabledAsync()))
-    throw Error("Turn on location services and try again.");
-  const p = await Location.requestForegroundPermissionsAsync();
+function requirePrecise(p: Location.LocationPermissionResponse) {
   if (!p.granted)
     throw Error(
       p.canAskAgain
@@ -34,6 +33,11 @@ export async function enable(background = false) {
     throw Error(
       "Enable precise location in system settings for route recording.",
     );
+}
+export async function enable(background = false) {
+  if (!(await Location.hasServicesEnabledAsync()))
+    throw Error("Turn on location services and try again.");
+  requirePrecise(await Location.requestForegroundPermissionsAsync());
   if (
     background &&
     !(await Location.requestBackgroundPermissionsAsync()).granted
@@ -41,6 +45,25 @@ export async function enable(background = false) {
     throw Error(
       "Screen-off access was declined. You can still use foreground recording.",
     );
+}
+export async function watchReadiness(
+  onFix: (fix: Sample) => void,
+  onError: (error: Error) => void,
+) {
+  if (!(await Location.hasServicesEnabledAsync()))
+    throw Error("Turn on location services and try again.");
+  requirePrecise(await Location.getForegroundPermissionsAsync());
+  const subscription = await Location.watchPositionAsync(
+    options,
+    (fix) => onFix(samples([fix])[0]),
+    () =>
+      onError(
+        Error(
+          "GPS updates were interrupted. Check location settings and try again.",
+        ),
+      ),
+  );
+  return () => subscription.remove();
 }
 export async function authorizedPosition() {
   const p = await Location.getForegroundPermissionsAsync();
@@ -136,8 +159,8 @@ export async function collect(
       pausesUpdatesAutomatically: false,
       activityType: Location.ActivityType.Fitness,
       foregroundService: {
-        notificationTitle: "FunRun is recording",
-        notificationBody: "Return to FunRun to pause or finish.",
+        notificationTitle: "FunRun activity in progress",
+        notificationBody: "Open FunRun to manage your activity.",
       },
     });
   } else {
