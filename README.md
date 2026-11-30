@@ -4,6 +4,14 @@
 
 FunRun records outdoor runs and walks, builds personal fitness analytics from saved activity, and offers optional real-world territory competition. Free recording and local history are available to guests and work without a connection.
 
+[Download FunRun for Android](https://github.com/CodewithYash2211/FunRun/releases/download/v1.0.0/FunRun.apk) · [Release notes](https://github.com/CodewithYash2211/FunRun/releases/tag/v1.0.0)
+
+## Screenshots
+
+<img src="docs/screenshots/home.png" alt="Home showing the weekly dashboard for a new athlete" width="250"> <img src="docs/screenshots/arena.png" alt="Arena showing Weekly 10K and an active defense alert" width="250"> <img src="docs/screenshots/inbox.png" alt="Notifications with the compact refresh control" width="250">
+
+Screenshots from the running app. The Arena and inbox examples use isolated QA data.
+
 ## The app
 
 | Destination | What you can do |
@@ -17,7 +25,21 @@ FunRun records outdoor runs and walks, builds personal fitness analytics from sa
 
 Activities are private by default. Friend sharing publishes an optional statistics-only summary. An exact route can be included separately in the native story image. Opting into territory capture sends measured GPS evidence for server validation and makes the captured territory boundary visible to other players.
 
+The Android app supports a start countdown, GPS route recording with pause and resume, screen-off recording, local history and native story-image sharing. The notification inbox covers friend requests, territory events, deadline reminders and achievements.
+
 The Appearance setting offers Dark, Light and System. Dark remains the default. The Home avatar opens You. Tap an authorized photo on a profile to open the full-size viewer. Eligible email/password accounts can permanently delete their account in You → Settings → Account & Security.
+
+## Install on Android
+
+The standalone APK supports ARM64 Android devices. It includes its JavaScript bundle and runs without Metro or a computer.
+
+1. On your phone, download [FunRun.apk](https://github.com/CodewithYash2211/FunRun/releases/download/v1.0.0/FunRun.apk).
+2. Open the APK. If Android asks, allow APK installation for the browser or file manager you used, then tap **Install**.
+3. Open FunRun. Sign in for hosted challenges, friends and territory play, or continue as a guest to record an activity. Grant location access when starting a run or walk. Screen-off recording uses the app's Android background location controls.
+
+With an authorized phone connected over USB, you can install the downloaded file from its folder with `adb install -r FunRun.apk`. This also updates a compatible existing FunRun installation in place.
+
+APK SHA-256 `54ae1614a691cb8436d6a3495126562913081c587ae811092306b17c078d9bc2`
 
 ## Run locally
 
@@ -38,8 +60,8 @@ The disposable database checks use an optional local test runtime. Installation 
 
 Apply the database migrations in order to a new Supabase project. The hosted FunRun project is on [migration 011](database/migrations/202611300011_community_challenges.sql), which adds the challenge catalog and private participation. Territory challenge progress comes from verified gameplay events. Fitness challenge progress is calculated from accepted GPS data on the device. Keep the existing `funrun-resolve-defense` Cron job active. The [Task 011 report](docs/TASK_011_FINAL_EXPERIENCE_REPORT.md) records verification and release commands.
 
-## Android and verification
+## Verification
 
-The signed ARM64 standalone APK is stored locally at `artifacts/final/FunRun.apk`. The previous APK is preserved at `artifacts/final/FunRun-task010-fallback.apk`. [Task 011 verification](docs/TASK_011_FINAL_EXPERIENCE_REPORT.md) covers the app, hosted services and physical Android.
+[Task 011 verification](docs/TASK_011_FINAL_EXPERIENCE_REPORT.md) records the physical Android cold launch, hosted challenge and account checks, 47 mobile tests, TypeScript, lint and PostGIS checks.
 
 [Product direction and territory rules](docs/PRODUCT_DIRECTION_V3.md) · [Architecture](docs/ARCHITECTURE.md) · [Testing](docs/TESTING.md)
