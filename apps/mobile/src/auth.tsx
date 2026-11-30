@@ -1,5 +1,11 @@
 import "react-native-url-polyfill/auto";
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { AppState, Platform } from "react-native";
 import Storage from "@react-native-async-storage/async-storage";
 import { createClient, processLock, type Session } from "@supabase/supabase-js";
@@ -28,18 +34,21 @@ const Auth = createContext<{
   gate: Gate;
   enterGuest: () => Promise<void>;
   finishOnboarding: (id: string, notifications: string) => Promise<void>;
+  forgetDeletedAccount: (id: string) => Promise<boolean>;
 }>({
   session: null,
   loading: true,
   gate: "loading",
   enterGuest: async () => {},
   finishOnboarding: async () => {},
+  forgetDeletedAccount: async () => false,
 });
 export function AuthProvider({ children }: React.PropsWithChildren) {
   const [session, set] = useState<Session | null>(null);
   const [loading, load] = useState(!!supabase);
   const [guest, setGuest] = useState<boolean>();
   const [onboarded, setOnboarded] = useState<{ id: string; done: boolean }>();
+  const deleted = useRef(new Set<string>());
   const id = session?.user.id;
   useEffect(() => {
     let live = true;
@@ -82,6 +91,31 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
     ]);
     setOnboarded({ id: userId, done: true });
   };
+  const forgetDeletedAccount = async (userId: string) => {
+    const auth = supabase?.auth;
+    const active = await auth?.getSession();
+    if (active?.data.session && active.data.session.user.id !== userId)
+      return false;
+    deleted.current.add(userId);
+    const signedOut = await auth
+      ?.signOut({ scope: "local" })
+      .catch(() => undefined);
+    if ((!signedOut || signedOut.error) && url) {
+      // The server has confirmed deletion. Remove persisted auth state even
+      // when the sign-out request itself was interrupted.
+      const storageKey =
+        "sb-" + new URL(url).hostname.split(".")[0] + "-auth-token";
+      await Storage.multiRemove([
+        storageKey,
+        storageKey + "-user",
+        storageKey + "-code-verifier",
+      ]);
+    }
+    await Storage.removeItem(guestKey);
+    setGuest(false);
+    set((current) => (current?.user.id === userId ? null : current));
+    return true;
+  };
   const gate: Gate =
     loading || guest === undefined || (id && onboarded?.id !== id)
       ? "loading"
@@ -96,7 +130,7 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
     if (!supabase) return;
     const auth = supabase.auth;
     const { data } = auth.onAuthStateChange((_event, value) => {
-      set(value);
+      set(value && deleted.current.has(value.user.id) ? null : value);
       load(false);
     });
     const refresh = (state: string) => {
@@ -116,7 +150,14 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
   }, []);
   return (
     <Auth.Provider
-      value={{ session, loading, gate, enterGuest, finishOnboarding }}
+      value={{
+        session,
+        loading,
+        gate,
+        enterGuest,
+        finishOnboarding,
+        forgetDeletedAccount,
+      }}
     >
       {children}
     </Auth.Provider>

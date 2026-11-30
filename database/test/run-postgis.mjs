@@ -14,6 +14,7 @@ try {
   await pg.exec(`
     create role anon;
     create role authenticated;
+    create role service_role;
     create schema auth;
     create table auth.users(id uuid primary key);
     create schema storage;
@@ -34,6 +35,8 @@ try {
     "database/test/social.sql",
     "database/migrations/202611300009_private_avatars.sql",
     "database/test/avatars.sql",
+    "database/migrations/202611300010_account_deletion.sql",
+    "database/test/account-deletion.sql",
   ]) {
     await pg.exec(readFileSync(file, "utf8"));
     process.stdout.write(`PASS ${file}\n`);

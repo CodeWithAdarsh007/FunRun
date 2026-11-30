@@ -76,12 +76,14 @@ export function Button({
   disabled = false,
   loading = false,
   secondary = false,
+  destructive = false,
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
   loading?: boolean;
   secondary?: boolean;
+  destructive?: boolean;
 }) {
   const c = useColors();
   const styles = useUiStyles();
@@ -112,15 +114,20 @@ export function Button({
         style={[
           styles.button,
           secondary && styles.secondaryButton,
+          destructive && {
+            backgroundColor: c.navy,
+            borderWidth: 1,
+            borderColor: c.coral,
+          },
           (disabled || loading) && { opacity: 0.5 },
         ]}
       >
         {loading ? (
-          <ActivityIndicator color={c.ink} />
+          <ActivityIndicator color={destructive ? c.coral : c.ink} />
         ) : (
           <Label
             style={{
-              color: secondary ? c.ice : c.ink,
+              color: destructive ? c.coral : secondary ? c.ice : c.ink,
               fontFamily: tokens.font.strong,
               textAlign: "center",
             }}

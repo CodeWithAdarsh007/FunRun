@@ -2,7 +2,7 @@ import "react-native-gesture-handler";
 import React, { useEffect, useState } from "react";
 import { Platform, View } from "react-native";
 import "../src/running/gps";
-import { Stack } from "expo-router";
+import { router, Stack, useRootNavigationState } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -18,6 +18,24 @@ import { Splash } from "../src/Splash";
 import { ConquestProvider } from "../src/conquest/context";
 import { PreferencesProvider } from "../src/fitness/preferences";
 import { SocialProvider } from "../src/social/context";
+import { pendingDeletion } from "../src/deletion";
+
+function ResumeDeletionOnLaunch() {
+  const key = useRootNavigationState()?.key;
+  useEffect(() => {
+    if (!key) return;
+    let live = true;
+    void pendingDeletion()
+      .then((value) => {
+        if (live && value) router.replace("/delete-account");
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [key]);
+  return null;
+}
 
 function StartupSplash({ fontsReady }: { fontsReady: boolean }) {
   const { gate } = useAuth();
@@ -72,6 +90,7 @@ function AppShell() {
                       animation: "none",
                     }}
                   />
+                  <ResumeDeletionOnLaunch />
                   <StartupSplash fontsReady={loaded || !!error} />
                 </SocialProvider>
               </ConquestProvider>

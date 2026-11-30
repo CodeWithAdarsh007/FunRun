@@ -1,4 +1,5 @@
 import type { Activity } from "./model";
+import { activityOwner } from "../fitness/model";
 
 let connection: Promise<IDBDatabase> | undefined;
 function database() {
@@ -39,6 +40,22 @@ export async function history(): Promise<Activity[]> {
   return rows
     .filter((row) => row.status === "saved")
     .sort((a, b) => b.started - a.started);
+}
+export async function removeAccountActivities(owner: string) {
+  const db = await database();
+  return new Promise<void>((resolve, reject) => {
+    const tx = db.transaction("activities", "readwrite");
+    const cursor = tx.objectStore("activities").openCursor();
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(Error("Could not remove local activities."));
+    cursor.onsuccess = () => {
+      const row = cursor.result;
+      if (!row) return;
+      if (row.value && activityOwner(row.value as Activity) === owner)
+        row.delete();
+      row.continue();
+    };
+  });
 }
 export async function writeSaved(
   id: string,

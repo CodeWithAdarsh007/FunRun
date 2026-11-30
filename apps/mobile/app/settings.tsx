@@ -20,6 +20,7 @@ import { usePreferences } from "../src/fitness/preferences";
 import { Field, Section, Tabs } from "../src/fitness/ui";
 import { useFitness } from "../src/fitness/use-fitness";
 import { mapStyles, type MapStyle } from "../src/maps/styles";
+import { requestDeletion } from "../src/deletion";
 
 function Toggle({
   label,
@@ -63,6 +64,20 @@ export default function Settings() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [permission, setPermission] = useState<string>();
+  const [deletionFor, setDeletionFor] = useState<string>();
+  const token = session?.access_token;
+  useEffect(() => {
+    if (!token || demo) return;
+    const controller = new AbortController();
+    void requestDeletion("availability", {
+      token,
+      signal: controller.signal,
+    }).then(({ state }) => {
+      if (!controller.signal.aborted)
+        setDeletionFor(state === "available" ? token : undefined);
+    });
+    return () => controller.abort();
+  }, [demo, token]);
   useEffect(() => {
     if (Platform.OS === "web") return;
     void Promise.all([
@@ -93,7 +108,7 @@ export default function Settings() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.ink }}>
       <Page title="Settings" compact>
         {!!message && <Label accessibilityLiveRegion="polite">{message}</Label>}
-        <Section title="Account">
+        <Section title="Account & Security">
           {session ? (
             <>
               {!!session.user.email && <Label>{session.user.email}</Label>}
@@ -169,6 +184,18 @@ export default function Settings() {
                   label="Sign out"
                   secondary
                   onPress={() => setSignOut(true)}
+                />
+              )}
+              {!!token && deletionFor === token && !demo && (
+                <Button
+                  label="Delete Account"
+                  destructive
+                  onPress={() =>
+                    router.push({
+                      pathname: "/delete-account",
+                      params: { supported: "yes" },
+                    })
+                  }
                 />
               )}
             </>

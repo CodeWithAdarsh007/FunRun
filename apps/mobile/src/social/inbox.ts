@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import Storage from "@react-native-async-storage/async-storage";
+import { wasDeletedOnDevice } from "../deletion";
 import { useAuth } from "../auth";
 import { useConquest } from "../conquest/context";
 import { useSocial } from "../social/context";
@@ -55,6 +56,7 @@ export function useInbox() {
   const read = data?.key === key ? data.read : [];
   const disabled = data?.key === key ? data.disabled : [];
   const save = (nextRead: string[], nextDisabled: NoticeType[]) => {
+    if (wasDeletedOnDevice(owner)) return;
     set({ key, read: nextRead, disabled: nextDisabled });
     void Storage.setItem(
       key,

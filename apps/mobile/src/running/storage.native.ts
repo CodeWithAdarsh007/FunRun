@@ -31,6 +31,20 @@ export async function history() {
   ).map((row) => JSON.parse(row.data) as Activity);
 }
 let queue: Promise<unknown> = Promise.resolve();
+export function removeAccountActivities(owner: string) {
+  const job = queue.then(async () => {
+    await (
+      await db()
+    ).runAsync(
+      `DELETE FROM activities WHERE CASE WHEN json_valid(data) THEN
+        CASE WHEN json_type(data, '$.owner') IS NOT NULL THEN json_extract(data, '$.owner')
+        ELSE json_extract(data, '$.gameplay.actor') END = ? ELSE 0 END`,
+      owner,
+    );
+  });
+  queue = job.catch(() => undefined);
+  return job;
+}
 export function writeSaved(
   id: string,
   update: (activity: Activity) => Activity | null,

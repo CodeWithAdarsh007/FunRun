@@ -21,6 +21,7 @@ import { draft, history } from "../running/storage";
 import type { Activity } from "../running/model";
 import { territoryApi } from "./api";
 import { syncActivity } from "./submission";
+import { wasDeletedOnDevice } from "../deletion";
 
 type Selection = { territoryId: string; ticket: ChallengeTicket };
 const preference = (id: string) => "funrun.capture.v1." + id;
@@ -104,7 +105,10 @@ function useConquestState() {
           sent = true;
           return result;
         },
-        async (value) => Storage.setItem(key, JSON.stringify(value)),
+        async (value) => {
+          if (activeActor.current === actor && !wasDeletedOnDevice(actor))
+            await Storage.setItem(key, JSON.stringify(value));
+        },
       )
         .then((result) => {
           if (!result) return;

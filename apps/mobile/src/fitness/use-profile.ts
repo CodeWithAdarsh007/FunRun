@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import Storage from "@react-native-async-storage/async-storage";
 import { useAuth, supabase } from "../auth";
+import { wasDeletedOnDevice } from "../deletion";
 
 export function useProfile() {
   const { session } = useAuth();
@@ -26,7 +27,7 @@ export function useProfile() {
       .eq("id", id)
       .maybeSingle()
       .then(({ data }) => {
-        if (live && data) {
+        if (live && data && !wasDeletedOnDevice(id)) {
           remote = true;
           set({ id, name: data.display_name, created: data.created_at });
           void Storage.setItem(key, data.display_name).catch(() => {});
