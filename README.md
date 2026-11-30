@@ -17,7 +17,7 @@ FunRun records outdoor runs and walks, builds personal fitness analytics from sa
 
 Activities are private by default. Friend sharing publishes an optional statistics-only summary. An exact route can be included separately in the native story image. Opting into territory capture sends measured GPS evidence for server validation and makes the captured territory boundary visible to other players.
 
-The Appearance setting offers Dark, Light and System. Dark remains the default. Profile photos use private Supabase Storage and require migration 009 on the hosted project. Account deletion is currently unavailable.
+The Appearance setting offers Dark, Light and System. Dark remains the default. Tap an authorized profile photo to open the full-size image with pinch and double-tap zoom. Photos use private Supabase Storage. Permanent account deletion is deployed and passed a hosted disposable-account test. General access is switched off pending owner release.
 
 ## Run locally
 
@@ -36,10 +36,10 @@ The disposable database checks use an optional local test runtime. Installation 
 
 ## Hosted setup
 
-Apply the database migrations in order to a new Supabase project. Migration 008 is visible on FunRun’s hosted Data API. Apply [migration 009](database/migrations/202611300009_private_avatars.sql) after 008 to enable private photos. Keep the existing `funrun-resolve-defense` Cron job active. Authenticated gameplay uses Supabase RPCs and PostGIS. The Express service is independent of the app’s gameplay path.
+Apply the database migrations in order to a new Supabase project. [Migration 009](database/migrations/202611300009_private_avatars.sql) configures private photos. [Migration 010](database/migrations/202611300010_account_deletion.sql) adds leaderboard avatar authorization and account cleanup. Keep the existing `funrun-resolve-defense` Cron job active. The [Task 010 report](docs/TASK_010_ACCOUNT_AND_AVATAR_REPORT.md) records the hosted deletion release status and commands.
 
 ## Android and verification
 
-The signed ARM64 standalone APK is stored locally at `artifacts/final/FunRun.apk`. The Task 008 fallback is `artifacts/final/FunRun-task008-fallback.apk`. The Task 009 APK contains an embedded Hermes bundle and passed an in-place install, cold launch and Home smoke check on a physical Android phone. The [Task 009 report](docs/TASK_009_FINAL_POLISH_REPORT.md) records focused tests, browser screenshots, hosted setup and remaining device checks. Previous results are in the [Task 008 report](docs/TASK_008_CONSUMER_UPGRADE_REPORT.md) and [Task 007 report](docs/TASK_007_FINAL_REPORT.md).
+The signed ARM64 standalone APK is stored locally at `artifacts/final/FunRun.apk`. The previous APK is preserved at `artifacts/final/FunRun-task009-fallback.apk`. The Task 010 build passed in-place installation, cold launch without Metro, loading a saved hosted avatar, and closing the viewer on a physical Android phone. Previous verification is recorded in the [Task 009 report](docs/TASK_009_FINAL_POLISH_REPORT.md).
 
 [Product direction and territory rules](docs/PRODUCT_DIRECTION_V3.md) · [Architecture](docs/ARCHITECTURE.md) · [Testing](docs/TESTING.md)

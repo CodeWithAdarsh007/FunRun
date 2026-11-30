@@ -109,3 +109,11 @@ No real authentication, GPS, production territories, earned XP, ownership valida
 - In progress. Hosted avatar acceptance and full native acceptance of maps, themes, recording, sharing and authenticated gameplay on the final build.
 - Blocked. Hosted photos require migration 009. Account deletion requires a deployed and verified server-side cleanup and reauthentication flow.
 - Planned. Apply migration 009 and run the disposable-profile cases and remaining native checks described in the [Task 009 report](TASK_009_FINAL_POLISH_REPORT.md).
+
+## Task 010 account and photo viewer
+
+- Implemented. Full-screen private avatar viewing, reauthenticated account deletion, resumable backend and per-account device cleanup, and the signed standalone ARM64 APK.
+- Tested. 44 mobile regressions, workspace TypeScript, affected lint, disposable PostGIS, Deno Edge test, browser fixtures and hosted deletion of the allowlisted disposable account. Physical Android passed an in-place cold launch, full-size hosted photo load, Close and Android Back.
+- In progress. Submission handoff with general account deletion switched off.
+- Blocked. General deletion availability requires owner authorization to enable it after disposable-account verification.
+- Planned. Enable deletion for eligible accounts after the owner approves the general release. [Task 010 report](TASK_010_ACCOUNT_AND_AVATAR_REPORT.md)
