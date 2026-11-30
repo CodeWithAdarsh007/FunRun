@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { View } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Button, Label, Page } from "../../src/ui";
 import { useSession } from "../../src/session";
 import { useConquest } from "../../src/conquest/context";
@@ -39,6 +39,13 @@ export default function You() {
   const [tab, setTab] = useState<"Activities" | "Stats" | "Territories">(
     "Activities",
   );
+  const { section } = useLocalSearchParams<{ section?: string }>();
+  useEffect(() => {
+    if (section === "Stats") {
+      setTab("Stats");
+      router.setParams({ section: undefined });
+    }
+  }, [section]);
   const all = totals(facts);
   return (
     <Page

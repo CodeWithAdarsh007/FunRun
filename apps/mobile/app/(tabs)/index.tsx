@@ -1,9 +1,9 @@
 import React from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { router } from "expo-router";
 import { BrandLogo } from "../../src/BrandLogo";
-import { Label, Page } from "../../src/ui";
-import { colors } from "../../src/theme";
+import { Icon, Label } from "../../src/ui";
+import { colors as c, tokens } from "../../src/theme";
 import { useConquest } from "../../src/conquest/context";
 import { formatArea } from "../../src/conquest/geometry";
 import { useProfile } from "../../src/fitness/use-profile";
@@ -13,43 +13,241 @@ import {
   ActivityRow,
   Avatar,
   Bars,
+  CompactAction,
   IconAction,
-  Metric,
-  Section,
 } from "../../src/fitness/ui";
-import {
-  distanceLabel,
-  fitness,
-  records,
-  totals,
-} from "../../src/fitness/model";
+import { distanceLabel, fitness } from "../../src/fitness/model";
 import { useSocial } from "../../src/social/context";
 import { clock } from "../../src/running/model";
 
 export default function Home() {
-  const { facts, loaded, error } = useFitness();
+  const { facts, loaded, error, owner } = useFitness();
   const {
     prefs: { units },
   } = usePreferences();
   const profile = useProfile();
-  const { home } = useConquest();
+  const { home, error: groundError } = useConquest();
   const { social } = useSocial();
   const name = social?.profile.name ?? profile?.name;
   const week = fitness(facts, "Week");
-  const recordsView = records(facts);
-  const weekRuns = totals(week.selected.filter(({ a }) => a.mode === "Run"));
-  const claims =
-    home?.events.filter((e) => e.kind === "claimed").slice(0, 2) ?? [];
-  const change =
-    week.previousWeek && week.distance > 0
-      ? Math.round(
-          (100 * (week.distance - week.previousWeek)) / week.previousWeek,
-        )
-      : undefined;
+  const longest = week.selected.reduce(
+    (max, { m }) => Math.max(max, m.distance),
+    0,
+  );
+  const defense = home?.challenges.find(
+    (t) => t.mine && t.state === "contested",
+  );
+  const available = loaded && !error;
+  const text = { fontSize: 12, color: c.secondary };
+  const title = {
+    fontFamily: tokens.font.display,
+    fontSize: 19,
+    lineHeight: 25,
+  };
   return (
-    <Page
-      title="Home"
-      header={
+    <ScrollView
+      style={{ flex: 1, backgroundColor: c.ink }}
+      contentContainerStyle={{
+        paddingHorizontal: 16,
+        paddingBottom: 24,
+        gap: 14,
+      }}
+    >
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          minHeight: 50,
+        }}
+      >
+        <BrandLogo width={118} />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+          <IconAction
+            label="Notifications"
+            icon="bell"
+            onPress={() => router.push("/notifications")}
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Your profile"
+            onPress={() => router.navigate("/(tabs)/you")}
+            style={{
+              minWidth: 44,
+              minHeight: 44,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Avatar name={name} size={38} />
+          </Pressable>
+        </View>
+      </View>
+      <Label
+        accessibilityRole="header"
+        style={{ ...title, fontSize: 22, lineHeight: 28 }}
+      >
+        {name ? "Hi, " + name : "Welcome to FunRun"}
+      </Label>
+      <View
+        style={{
+          backgroundColor: c.navy,
+          borderRadius: 16,
+          padding: 16,
+          gap: 10,
+          borderWidth: 1,
+          borderColor: c.line,
+        }}
+      >
+        <View
+          style={{
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 4,
+          }}
+        >
+          <Label accessibilityRole="header" style={title}>
+            This week
+          </Label>
+          <Label style={text}>{week.dateLabel}</Label>
+        </View>
+        <View>
+          <Label
+            accessibilityLabel={
+              available
+                ? "Distance " + distanceLabel(week.distance, units)
+                : "Distance unavailable"
+            }
+            adjustsFontSizeToFit
+            numberOfLines={1}
+            style={{
+              fontFamily: tokens.font.display,
+              fontSize: 48,
+              lineHeight: 54,
+              color: c.lime,
+              fontVariant: ["tabular-nums"],
+            }}
+          >
+            {available ? distanceLabel(week.distance, units) : "—"}
+          </Label>
+          <Label style={text}>Distance</Label>
+        </View>
+        <Bars values={week.series} units={units} />
+        <View
+          style={{
+            flexDirection: "row",
+            paddingTop: 8,
+            borderTopWidth: 1,
+            borderColor: c.line,
+            gap: 8,
+          }}
+        >
+          {[
+            [
+              "Moving time",
+              week.moving >= 60
+                ? clock(week.moving)
+                : week.moving > 0
+                  ? Math.floor(week.moving) + " sec"
+                  : "0 min",
+            ],
+            ["Activities", String(week.count)],
+            [
+              "Current streak",
+              week.currentStreak +
+                " " +
+                (week.currentStreak === 1 ? "day" : "days"),
+            ],
+          ].map(([label, value]) => (
+            <View key={label} style={{ flex: 1, gap: 1 }}>
+              <Label
+                style={{
+                  fontFamily: tokens.font.strong,
+                  fontVariant: ["tabular-nums"],
+                }}
+              >
+                {available ? value : "—"}
+              </Label>
+              <Label style={text}>{label}</Label>
+            </View>
+          ))}
+        </View>
+        {!available && (
+          <Label style={text}>
+            {error
+              ? "Activity totals couldn’t be loaded."
+              : "Loading your activity…"}
+          </Label>
+        )}
+      </View>
+      {available && !facts.length && (
+        <View
+          style={{
+            borderLeftWidth: 3,
+            borderColor: c.lime,
+            paddingLeft: 12,
+            gap: 4,
+          }}
+        >
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Icon name="go" color={c.lime} />
+            <Label accessibilityRole="header" style={title}>
+              Your first run starts here
+            </Label>
+          </View>
+          <Label style={text}>
+            Choose a run or walk and save your first activity.
+          </Label>
+          <View style={{ alignSelf: "flex-start" }}>
+            <CompactAction
+              label="Start Run"
+              onPress={() => router.navigate("/(tabs)/go")}
+            />
+          </View>
+        </View>
+      )}
+      {!!week.count && (
+        <View style={{ gap: 4 }}>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            <Label accessibilityRole="header" style={title}>
+              Insights
+            </Label>
+            <CompactAction
+              label="View Stats"
+              onPress={() =>
+                router.navigate({
+                  pathname: "/(tabs)/you",
+                  params: { section: "Stats" },
+                })
+              }
+            />
+          </View>
+          <Label style={text}>
+            {week.activeDays} active {week.activeDays === 1 ? "day" : "days"}{" "}
+            this week
+            {longest > 0
+              ? " · Longest activity " + distanceLabel(longest, units)
+              : ""}
+          </Label>
+        </View>
+      )}
+      <View
+        style={{
+          backgroundColor: c.navy,
+          borderRadius: 14,
+          paddingHorizontal: 14,
+          paddingVertical: 8,
+          gap: 2,
+        }}
+      >
         <View
           style={{
             flexDirection: "row",
@@ -57,134 +255,106 @@ export default function Home() {
             justifyContent: "space-between",
           }}
         >
-          <BrandLogo width={130} />
-          <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <IconAction
-              label="Notifications"
-              icon="bell"
-              onPress={() => router.push("/notifications")}
-            />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Your profile"
-              onPress={() => router.navigate("/(tabs)/you")}
-            >
-              <Avatar name={name} />
-            </Pressable>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Icon name="arena" color={c.lime} />
+            <Label accessibilityRole="header" style={title}>
+              Your ground
+            </Label>
           </View>
+          <CompactAction
+            label="Explore"
+            onPress={() => router.navigate("/(tabs)/explore")}
+          />
         </View>
-      }
-    >
-      <Label>{name ? "Hi, " + name : "Ready when you are."}</Label>
-      <Section title="This week">
-        <Label style={{ fontSize: 12, color: colors.secondary }}>
-          {week.dateLabel}
-        </Label>
-        {error ? (
-          <Label>Could not load activity history.</Label>
-        ) : !loaded ? (
-          <Label>Loading activities…</Label>
-        ) : (
+        {home ? (
           <>
-            {week.count ? (
-              <>
-                <View
-                  style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
-                >
-                  <Metric
-                    label="Distance"
-                    value={distanceLabel(week.distance, units)}
-                  />
-                  <Metric label="Moving time" value={clock(week.moving)} />
-                  <Metric label="Activities" value={String(week.count)} />
-                </View>
-                <Bars values={week.series} units={units} />
-                {!!week.previousWeek && (
-                  <Label>
-                    Previous week · {distanceLabel(week.previousWeek, units)}
-                  </Label>
-                )}
-              </>
-            ) : (
-              <Label>
-                Your next saved run or walk will start this week’s progress.
+            <Label style={{ fontFamily: tokens.font.strong }}>
+              {home.stats.count}{" "}
+              {home.stats.count === 1 ? "territory" : "territories"} ·{" "}
+              {formatArea(home.stats.areaM2)}
+            </Label>
+            {!home.stats.count && (
+              <Label style={text}>
+                Enable capture in GO to claim unowned ground along a measured
+                route.
               </Label>
             )}
-          </>
-        )}
-      </Section>
-      {!!week.count && (
-        <Section title="Insights">
-          <Label>
-            Active on {week.activeDays} {week.activeDays === 1 ? "day" : "days"}{" "}
-            this week.
-          </Label>
-          {!!change && (
-            <Label>
-              {Math.abs(change)}% {change > 0 ? "more" : "less"} distance than
-              last week.
-            </Label>
-          )}
-          {weekRuns.count > 0 && recordsView.run > 0 && (
-            <Label>
-              Longest recorded run · {distanceLabel(recordsView.run, units)}
-            </Label>
-          )}
-        </Section>
-      )}
-      {home && (
-        <Section title="Your ground">
-          <Label>
-            {home.stats.count} territories · {formatArea(home.stats.areaM2)}{" "}
-            owned
-          </Label>
-          {claims.map((entry) => (
-            <Label key={entry.id}>Captured · {entry.name}</Label>
-          ))}
-          {home.challenges.some((t) => t.mine && t.state === "contested") && (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.navigate("/(tabs)/arena")}
-            >
-              <Label style={{ color: colors.violet }}>
-                Your territory is under attack · Open Arena
+            {!!groundError && (
+              <Label style={text}>
+                Showing your last loaded territory totals.
               </Label>
-            </Pressable>
-          )}
-        </Section>
-      )}
-      {!!social?.feed.length && (
-        <Section title="Friends">
-          {social.feed.slice(0, 2).map((item) => (
-            <Label key={item.actor + ":" + item.id}>
-              {item.name} · {item.title} · {distanceLabel(item.distance, units)}
-            </Label>
-          ))}
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.navigate("/(tabs)/crew")}
-          >
-            <Label style={{ color: colors.lime }}>Open Crew</Label>
-          </Pressable>
-        </Section>
-      )}
-      <Section title="Recent activities">
-        {!facts.length && loaded && !error && (
-          <Label>No saved activities yet.</Label>
+            )}
+            {defense && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.navigate("/(tabs)/arena")}
+                style={{ minHeight: 44, justifyContent: "center" }}
+              >
+                <Label style={{ color: c.violet }}>
+                  Under attack · {defense.name}
+                </Label>
+              </Pressable>
+            )}
+          </>
+        ) : (
+          <Label style={text}>
+            {owner
+              ? groundError
+                ? "Territory totals are currently unavailable."
+                : "Loading territory totals…"
+              : "Sign in to claim and defend territory."}
+          </Label>
         )}
+      </View>
+      <View style={{ gap: 3 }}>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
+          <Label accessibilityRole="header" style={title}>
+            Recent activities
+          </Label>
+          <CompactAction
+            label="View All"
+            onPress={() => router.push("/local-history")}
+          />
+        </View>
         {facts.slice(0, 3).map((item) => (
           <ActivityRow key={item.a.id} item={item} units={units} />
         ))}
-        {!!facts.length && (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push("/local-history")}
-            style={{ minHeight: 44, justifyContent: "center" }}
-          >
-            <Label style={{ color: colors.lime }}>View all activities</Label>
-          </Pressable>
+        {available && !facts.length && (
+          <Label style={text}>
+            Saved runs and walks will appear here with route previews.
+          </Label>
         )}
-      </Section>
-    </Page>
+      </View>
+      {!!social?.feed.length && (
+        <View style={{ gap: 3 }}>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            <Label accessibilityRole="header" style={title}>
+              Friends
+            </Label>
+            <CompactAction
+              label="Open Crew"
+              onPress={() => router.navigate("/(tabs)/crew")}
+            />
+          </View>
+          {social.feed.slice(0, 2).map((item) => (
+            <Label key={item.actor + ":" + item.id} style={text}>
+              {item.name} · {item.title} · {distanceLabel(item.distance, units)}
+            </Label>
+          ))}
+        </View>
+      )}
+    </ScrollView>
   );
 }
