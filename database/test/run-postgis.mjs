@@ -16,6 +16,12 @@ try {
     create role authenticated;
     create schema auth;
     create table auth.users(id uuid primary key);
+    create schema storage;
+    create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+    create table storage.objects(bucket_id text references storage.buckets(id),name text,metadata jsonb,primary key(bucket_id,name));
+    alter table storage.objects enable row level security;
+    grant usage on schema storage,auth to authenticated;
+    grant select,insert,delete on storage.objects to authenticated;
     create function auth.uid() returns uuid language sql stable
     as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
   `);
@@ -26,6 +32,8 @@ try {
     "database/migrations/202611290008_athletes_and_friends.sql",
     "database/test/territory.sql",
     "database/test/social.sql",
+    "database/migrations/202611300009_private_avatars.sql",
+    "database/test/avatars.sql",
   ]) {
     await pg.exec(readFileSync(file, "utf8"));
     process.stdout.write(`PASS ${file}\n`);
