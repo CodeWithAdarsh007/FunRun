@@ -71,6 +71,9 @@ export async function removeAccountCaches(actor: string) {
   const scoped = new Set(
     [
       "funrun.inbox.v1.",
+      "funrun.achievements.v1.",
+      "funrun.community.v1.",
+      "funrun.community-cache.v1.",
       "funrun.capture.v1.",
       "funrun.profile-name.",
       "funrun.permission-onboarding.v1.",

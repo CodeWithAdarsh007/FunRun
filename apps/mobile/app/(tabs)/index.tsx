@@ -74,6 +74,7 @@ export default function Home() {
             athlete={owner ?? undefined}
             name={name}
             size={38}
+            viewable={false}
             onFallbackPress={() => router.navigate("/(tabs)/you")}
           />
         </View>

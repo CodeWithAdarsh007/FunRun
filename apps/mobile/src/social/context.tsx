@@ -85,17 +85,20 @@ function useSocialState() {
     data?: SocialHome;
     error?: boolean;
   }>();
-  const running = useRef<{ token: string; promise: Promise<void> }>(undefined);
+  const running = useRef<{ token: string; promise: Promise<boolean> }>(
+    undefined,
+  );
   const active = useRef(actor);
   active.current = actor;
   const refresh = useCallback(
     async (force = false) => {
-      if (!actor || !token) return;
+      if (!actor || !token) return true;
       if (!force && running.current?.token === token)
         return running.current.promise;
       const work = rpc<SocialHome>(token, "funrun_social_home")
         .then((data) => {
           if (active.current === actor) setSnapshot({ actor, data });
+          return true;
         })
         .catch(() => {
           if (active.current === actor)
@@ -104,6 +107,7 @@ function useSocialState() {
               data: old?.actor === actor ? old.data : undefined,
               error: true,
             }));
+          return false;
         })
         .finally(() => {
           if (running.current?.promise === work) running.current = undefined;

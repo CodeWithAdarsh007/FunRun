@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Text,
   View,
+  type RefreshControlProps,
   type TextProps,
 } from "react-native";
 import Animated, {
@@ -37,17 +38,20 @@ export function Page({
   header,
   action,
   compact,
+  refreshControl,
 }: React.PropsWithChildren<{
   eyebrow?: string;
   title: string;
   header?: React.ReactNode;
   action?: React.ReactNode;
   compact?: boolean;
+  refreshControl?: React.ReactElement<RefreshControlProps>;
 }>) {
   const styles = useUiStyles();
   return (
     <ScrollView
       style={styles.page}
+      refreshControl={refreshControl}
       contentContainerStyle={[styles.content, compact && { gap: 8 }]}
     >
       {header}
@@ -150,6 +154,10 @@ export type IconName =
   | "bell"
   | "settings"
   | "layers"
+  | "refresh"
+  | "sun"
+  | "calendar"
+  | "trophy"
   | "target";
 const paths: Record<IconName, string> = {
   explore: "M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16",
@@ -163,6 +171,11 @@ const paths: Record<IconName, string> = {
   settings:
     "m10 2-.6 3-2 .9L4 5l-2 4 2.4 2v2L2 15l2 4 3.4-.9 2 .9.6 3h4l.6-3 2-.9 3.4.9 2-4-2.4-2v-2L22 9l-2-4-3.4.9-2-.9L14 2zM12 9a3 3 0 1 0 .01 0z",
   layers: "m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5",
+  refresh: "M20 8a8 8 0 0 0-14-3L3 8m0-5v5h5m-4 8a8 8 0 0 0 14 3l3-3m0 5v-5h-5",
+  sun: "M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2m12-7a5 5 0 1 1-10 0 5 5 0 0 1 10 0z",
+  calendar: "M4 5h16v15H4zM4 9h16M8 3v4m8-4v4M8 13h3m2 0h3m-8 4h3",
+  trophy:
+    "M8 3h8v7a4 4 0 0 1-8 0zM8 5H4v3a4 4 0 0 0 4 4m8-7h4v3a4 4 0 0 1-4 4m-4 2v6m-4 1h8",
   target:
     "M12 3v3m0 12v3M3 12h3m12 0h3M19 12a7 7 0 1 1-14 0 7 7 0 0 1 14 0zM14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0z",
 };

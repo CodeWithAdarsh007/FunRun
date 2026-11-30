@@ -60,6 +60,7 @@ export function Dock({ state, navigation }: BottomTabBarProps) {
               accessibilityRole="tab"
               accessibilityLabel={item.label}
               accessibilityState={{ selected }}
+              aria-selected={selected}
               onPress={() => {
                 const route = state.routes.find((r) => r.name === item.name);
                 if (!route) return;

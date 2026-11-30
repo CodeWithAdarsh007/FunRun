@@ -1,6 +1,6 @@
-import React, { useState } from "react";
-import { View } from "react-native";
-import { router } from "expo-router";
+import React, { useEffect, useState } from "react";
+import { Pressable, View } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
 import { Button, Label, Page, State, useUiStyles } from "../../src/ui";
 import { useSession } from "../../src/session";
 
@@ -15,15 +15,30 @@ import {
 } from "../../src/conquest/ui";
 import { formatArea } from "../../src/conquest/geometry";
 import { ConquestPractice } from "../../src/conquest/Practice";
-import { Avatar } from "../../src/fitness/ui";
+import { Avatar, Tabs } from "../../src/fitness/ui";
+import { CommunityChallenges } from "../../src/community/CommunityChallenges";
+
+const sections = ["Challenges", "Territories", "Rankings"] as const;
 export default function Arena() {
   const c = useColors();
   const styles = useUiStyles();
   const [s] = useGame();
   const { demo } = useSession();
   const [tab, setTab] = useState<"incoming" | "outgoing">("incoming");
+  const [section, setSection] =
+    useState<(typeof sections)[number]>("Challenges");
+  const params = useLocalSearchParams<{ section?: string }>();
+  useEffect(() => {
+    if (params.section === "Territories") {
+      setSection("Territories");
+      router.setParams({ section: undefined });
+    }
+  }, [params.section]);
   const game = useConquest();
   const home = game.home;
+  const defense = home?.challenges.find(
+    (territory) => territory.mine && territory.state === "contested",
+  );
   const eventNames = {
     claimed: "Territory captured",
     challenge_set: "Challenge updated",
@@ -33,21 +48,47 @@ export default function Arena() {
   };
   return (
     <Page title="Arena" compact>
-      <Label style={styles.muted}>
-        Challenges live here. Every result needs verified activity.
-      </Label>
       {!demo ? (
         <>
-          {!game.actor && (
+          <Tabs values={sections} value={section} onChange={setSection} />
+          {defense && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open active defenses"
+              onPress={() => setSection("Territories")}
+              style={{
+                minHeight: 48,
+                justifyContent: "center",
+                padding: 10,
+                borderLeftWidth: 3,
+                borderColor: c.coral,
+                backgroundColor: c.navy,
+              }}
+            >
+              <Label
+                style={{ color: c.coral }}
+                accessibilityLiveRegion="polite"
+              >
+                Territory under attack · {defense.name}
+              </Label>
+              {defense.deadline && (
+                <Label style={styles.muted}>
+                  Defend by {new Date(defense.deadline).toLocaleString()}
+                </Label>
+              )}
+            </Pressable>
+          )}
+          {section === "Challenges" && <CommunityChallenges />}
+          {section !== "Challenges" && !game.actor && (
             <State
               kind="empty"
               detail="Sign in to capture territory and join challenges."
             />
           )}
-          {game.actor && !home && (
+          {section !== "Challenges" && game.actor && !home && (
             <Label>{game.error ?? "Loading territories and challenges…"}</Label>
           )}
-          {home && (
+          {section === "Territories" && home && (
             <>
               {!!game.error && (
                 <Label>{game.error} Showing the last loaded results.</Label>
@@ -92,7 +133,14 @@ export default function Arena() {
                   ))}
                 </>
               )}
-              <Label style={styles.subheading}>Leaderboard</Label>
+            </>
+          )}
+          {section === "Rankings" && home && (
+            <>
+              {!!game.error && (
+                <Label>{game.error} Showing the last loaded results.</Label>
+              )}
+              <Label style={styles.subheading}>Territory leaderboard</Label>
               {!home.leaderboard.length && (
                 <Label>No captured territory yet.</Label>
               )}

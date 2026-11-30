@@ -31,11 +31,13 @@ try {
     "database/migrations/202611290005_territory_geometry.sql",
     "database/migrations/202611290006_territory_gameplay.sql",
     "database/migrations/202611290008_athletes_and_friends.sql",
+    "database/migrations/202611300009_private_avatars.sql",
+    "database/migrations/202611300010_account_deletion.sql",
+    "database/migrations/202611300011_community_challenges.sql",
     "database/test/territory.sql",
     "database/test/social.sql",
-    "database/migrations/202611300009_private_avatars.sql",
     "database/test/avatars.sql",
-    "database/migrations/202611300010_account_deletion.sql",
+    "database/test/community-challenges.sql",
     "database/test/account-deletion.sql",
   ]) {
     await pg.exec(readFileSync(file, "utf8"));

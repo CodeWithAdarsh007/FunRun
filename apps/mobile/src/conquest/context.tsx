@@ -48,6 +48,9 @@ function useConquestState() {
   const activeActor = useRef(actor);
   activeActor.current = actor;
   const inFlight = useRef(new Map<string, Promise<void>>());
+  const refreshing = useRef<{ token: string; work: Promise<boolean> }>(
+    undefined,
+  );
 
   useEffect(() => {
     if (!actor) return;
@@ -63,19 +66,29 @@ function useConquestState() {
   }, [actor]);
 
   const refresh = useCallback(async () => {
-    if (!actor || !token) return;
-    try {
-      const home = await territoryApi.home(token);
-      if (activeActor.current === actor) setSnapshot({ actor, home });
-    } catch (e) {
-      if (activeActor.current === actor)
-        setSnapshot((old) => ({
-          actor,
-          home: old?.actor === actor ? old.home : undefined,
-          error:
-            e instanceof Error ? e.message : "Territory service unavailable.",
-        }));
-    }
+    if (!actor || !token) return true;
+    if (refreshing.current?.token === token) return refreshing.current.work;
+    const work = territoryApi
+      .home(token)
+      .then((home) => {
+        if (activeActor.current === actor) setSnapshot({ actor, home });
+        return true;
+      })
+      .catch((e: unknown) => {
+        if (activeActor.current === actor)
+          setSnapshot((old) => ({
+            actor,
+            home: old?.actor === actor ? old.home : undefined,
+            error:
+              e instanceof Error ? e.message : "Territory service unavailable.",
+          }));
+        return false;
+      })
+      .finally(() => {
+        if (refreshing.current?.work === work) refreshing.current = undefined;
+      });
+    refreshing.current = { token, work };
+    return work;
   }, [actor, token]);
 
   const submit = useCallback(

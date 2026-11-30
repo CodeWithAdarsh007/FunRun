@@ -54,7 +54,12 @@ export default function TabLayout() {
       {defense && path !== "/arena" && (
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.navigate("/(tabs)/arena")}
+          onPress={() =>
+            router.navigate({
+              pathname: "/(tabs)/arena",
+              params: { section: "Territories" },
+            })
+          }
           style={{
             backgroundColor: colors.navy,
             paddingHorizontal: 12,
