@@ -101,3 +101,11 @@ No real authentication, GPS, production territories, earned XP, ownership valida
 - In progress. Hosted and on-device acceptance.
 - Blocked. The hosted social RPCs require migration 008. A physical Android run requires an authorized connected device.
 - Planned. Apply migration 008 and verify two real profiles, then exercise native maps, recording and sharing on this build.
+
+## Task 009 final polish
+
+- Implemented. Weekly Home with an empty and populated state, private avatar support and migration, persisted Dark, Light and System appearance, and the signed standalone ARM64 APK.
+- Tested. Workspace TypeScript, affected lint, focused mobile regressions, disposable PostGIS, browser screenshots and isolated avatar flows, in-place Android install and cold launch to Home.
+- In progress. Hosted avatar acceptance and full native acceptance of maps, themes, recording, sharing and authenticated gameplay on the final build.
+- Blocked. Hosted photos require migration 009. Account deletion requires a deployed and verified server-side cleanup and reauthentication flow.
+- Planned. Apply migration 009 and run the disposable-profile cases and remaining native checks described in the [Task 009 report](TASK_009_FINAL_POLISH_REPORT.md).

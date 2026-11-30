@@ -8,7 +8,7 @@ FunRun records outdoor runs and walks, builds personal fitness analytics from sa
 
 | Destination | What you can do |
 | --- | --- |
-| Home | See weekly distance, moving time, activity charts, personal insights and recent activity |
+| Home | See weekly distance, moving time, activity count and streak, seven days of activity, owned ground and the latest saved activities. New athletes can start through GO. |
 | Explore | Browse real Mapbox maps, switch layers, and select nearby territory |
 | Arena | Review owned ground, attack attempts, defense deadlines, results and the area leaderboard |
 | GO | Start a run or walk with a fresh GPS fix, pause or resume, and save a local activity |
@@ -16,6 +16,8 @@ FunRun records outdoor runs and walks, builds personal fitness analytics from sa
 | You | Review activity history, trends, personal records, badges and territory |
 
 Activities are private by default. Friend sharing publishes an optional statistics-only summary. An exact route can be included separately in the native story image. Opting into territory capture sends measured GPS evidence for server validation and makes the captured territory boundary visible to other players.
+
+The Appearance setting offers Dark, Light and System. Dark remains the default. Profile photos use private Supabase Storage and require migration 009 on the hosted project. Account deletion is currently unavailable.
 
 ## Run locally
 
@@ -34,10 +36,10 @@ The disposable database checks use an optional local test runtime. Installation 
 
 ## Hosted setup
 
-Apply the database migrations in order to a new Supabase project. Projects already on migration 007 only need [migration 008](database/migrations/202611290008_athletes_and_friends.sql) for extended profiles, friend requests, blocks and shared summaries. Confirm that the existing territory deadline Cron job remains active. Authenticated gameplay uses Supabase RPCs and PostGIS. The Express service is independent of the app’s gameplay path.
+Apply the database migrations in order to a new Supabase project. Migration 008 is visible on FunRun’s hosted Data API. Apply [migration 009](database/migrations/202611300009_private_avatars.sql) after 008 to enable private photos. Keep the existing `funrun-resolve-defense` Cron job active. Authenticated gameplay uses Supabase RPCs and PostGIS. The Express service is independent of the app’s gameplay path.
 
 ## Android and verification
 
-The signed ARM64 standalone artifact is stored locally at `artifacts/final/FunRun.apk` and uses an embedded Hermes bundle. The stable Task 007 fallback is `artifacts/final/FunRun-task007-fallback.apk`. Task 008 passed 30 focused mobile tests, workspace TypeScript, affected lint and disposable PostGIS checks. The [Task 008 report](docs/TASK_008_CONSUMER_UPGRADE_REPORT.md) records browser captures, the hosted migration requirement and pending physical-device verification. Earlier device evidence is in the [Task 007 report](docs/TASK_007_FINAL_REPORT.md).
+The signed ARM64 standalone APK is stored locally at `artifacts/final/FunRun.apk`. The Task 008 fallback is `artifacts/final/FunRun-task008-fallback.apk`. The Task 009 APK contains an embedded Hermes bundle and passed an in-place install, cold launch and Home smoke check on a physical Android phone. The [Task 009 report](docs/TASK_009_FINAL_POLISH_REPORT.md) records focused tests, browser screenshots, hosted setup and remaining device checks. Previous results are in the [Task 008 report](docs/TASK_008_CONSUMER_UPGRADE_REPORT.md) and [Task 007 report](docs/TASK_007_FINAL_REPORT.md).
 
 [Product direction and territory rules](docs/PRODUCT_DIRECTION_V3.md) · [Architecture](docs/ARCHITECTURE.md) · [Testing](docs/TESTING.md)
